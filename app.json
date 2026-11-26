@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "AEDM",
+    "slug": "aedm-template-expo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "aedm",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#fdfdfd",
+    "android": {
+      "package": "es.aedm.template",
+      "predictiveBackGestureEnabled": false
+    },
+    "ios": {
+      "bundleIdentifier": "es.aedm.template",
+      "supportsTablet": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "verificasoUrl": "https://verificaso.aedm.org.es"
+    }
+  }
+}
