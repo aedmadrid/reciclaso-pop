@@ -67,30 +67,37 @@ Coolify (VPS)  docker compose
   de Expo no se commitea.
 - En local: `bun run dev` levanta el servidor en `http://localhost:3000` con el OAuth real.
 
-## 4. Sesión: OAuth público de VerificASO (PKCE S256) y puente del webview
+## 4. Sesión: OAuth de VerificASO con canje en el servidor
 
-ReciclASO POP es un **cliente OAuth público de VerificASO** (`client_id = reciclaso`): no tiene
-`client_secret`. El flujo y el almacenamiento del token son los de EditorDeHorarios.
+ReciclASO POP es un **cliente OAuth confidencial de VerificASO** (creado en el
+panel Admin → Apps OAuth, con `client_id` `sp_cid_…` y `client_secret`). El
+canje del código usa el secreto y ocurre SOLO servidor-a-servidor; el navegador
+nunca lo ve. El `access_token` resultante se guarda en `localStorage` y viaja
+como `Bearer` en cada petición (igual que EditorDeHorarios).
 
 Flujo en navegador (local y producción):
 
-1. `startLogin()` genera `code_verifier` y `state` (en `sessionStorage`), calcula
-   `code_challenge = BASE64URL(SHA256(verifier))` y navega a
-   `{VERIFICASO_URL}/oauth/authorize?response_type=code&client_id=reciclaso&redirect_uri=<origin>/auth/callback&scope=identity%20profile.name%20profile.username&state=…&code_challenge=…&code_challenge_method=S256`.
-2. VerificASO vuelve a `/auth/callback?code=…&state=…` (ruta de cliente de Expo Router). Se valida
-   el `state` contra `sessionStorage` y se canjea el código en el navegador con
-   `POST {VERIFICASO_URL}/api/oauth/token` (`grant_type=authorization_code`, `code`, `redirect_uri`,
-   `client_id`, `code_verifier`; **sin `client_secret`**).
-3. El `access_token` se guarda en `localStorage` (`rso_token`) y la app vuelve a `/`. Cada petición
-   a la API manda `Authorization: Bearer <access_token>`; el servidor lo valida en cada petición
-   contra `{VERIFICASO_URL}/api/oauth/userinfo` y hace upsert en `users` (caché de directorio).
-4. `logout()` borra el token de `localStorage`; no hay llamada de red ni cookie que invalidar. El
-   `access_token` caduca en VerificASO.
+1. El botón «Entrar con VerificASO» navega a `GET /auth/login`. El servidor
+   genera `code_verifier` + `state` (cookie httpOnly `rso_oauth`, 10 min) y
+   redirige 302 a `{VERIFICASO_URL}/oauth/authorize?response_type=code&`
+   `client_id=<OAUTH_CLIENT_ID>&redirect_uri=<PUBLIC_ORIGIN>/auth/callback&`
+   `scope=identity%20profile.name%20profile.username&state=…&code_challenge=…&`
+   `code_challenge_method=S256`.
+2. VerificASO devuelve `GET /auth/callback?code=…&state=…` **al servidor**, que
+   valida el `state`, canjea el código con `POST {VERIFICASO_URL}/api/oauth/token`
+   (`grant_type`, `code`, `redirect_uri`, `client_id`, `client_secret`,
+   `code_verifier`) y valida el token contra `/api/oauth/userinfo`.
+3. El servidor responde una página mínima que guarda el `access_token` en
+   `localStorage` (`rso_token`) y redirige a `/` (o a `?next=`). Cada petición
+   a la API manda `Authorization: Bearer *** el servidor lo valida en cada
+   petición contra userinfo y hace upsert en `users` (caché de directorio).
+4. `logout()` borra el token de `localStorage`; no hay llamada de red ni cookie
+   que invalidar. El `access_token` caduca en VerificASO.
 
-Dentro del webview de ASO.app (Google bloquea los logins en webview) se mantiene el **puente** del
-ecosistema: la app abre `GET /?app=1&app_token=<access_token>`, `consumeAppToken()` guarda el token
-en `localStorage` y limpia `app_token` de la URL con `history.replaceState`. Si el token no vale,
-`GET /api/me` responde 401 y la app sigue en anónimo.
+Dentro del webview de ASO.app (Google bloquea los logins en webview) se mantiene
+el **puente** del ecosistema: la app abre `/?app=1&app_token=<access_token>`,
+`consumeAppToken()` lo guarda en `localStorage` y limpia `app_token` de la URL.
+Si el token no vale, `GET /api/me` responde 401 y la app sigue en anónimo.
 
 `?app=1` en la UI: sin cabecera propia de web, sin footer, `safe-area-inset` y sin ningún chrome de
 web; el título de página usa `PageTitle` (TitleFont 300, 40/46 en móvil). En app mode no se ofrece

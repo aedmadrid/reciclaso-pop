@@ -12,6 +12,8 @@ export interface AppConfig {
   nodeEnv: string;
   port: number;
   appVersion: string;
+  oauthClientId: string;
+  oauthClientSecret: string;
   verificasoSupabaseUrl: string;
   verificasoAnonKey: string;
 }
@@ -44,6 +46,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webDistDir:
       env.WEB_DIST?.trim() || path.resolve(process.cwd(), "dist"),
     nodeEnv: env.NODE_ENV?.trim() || "development",
+    oauthClientId: env.OAUTH_CLIENT_ID?.trim() || "",
+    oauthClientSecret: env.OAUTH_CLIENT_SECRET?.trim() || "",
     port,
     appVersion: env.APP_VERSION?.trim() || APP_VERSION,
     verificasoSupabaseUrl:

@@ -8,6 +8,7 @@ import Fastify, {
   type FastifyRequest,
   type FastifyServerOptions,
 } from "fastify";
+import cookie from "@fastify/cookie";
 import multipart from "@fastify/multipart";
 import type { AppConfig } from "./config.js";
 import { loadConfig } from "./config.js";
@@ -16,6 +17,7 @@ import { createPool, runMigrations, type DbPool } from "./db.js";
 import { AppError, errors } from "./errors.js";
 import { createRateLimiter } from "./rateLimit.js";
 import { MAX_UPLOAD_BYTES } from "./photos.js";
+import { registerAuthRoutes } from "./routes/auth.js";
 import { registerDeleteRoutes } from "./routes/delete.js";
 import { registerFeedRoutes } from "./routes/feed.js";
 import { registerGiftRoutes } from "./routes/gift.js";
@@ -71,6 +73,8 @@ export async function buildApp(
     );
   }
 
+  await app.register(cookie);
+
   await app.register(multipart, {
     attachFieldsToBody: false,
     throwFileSizeLimit: true,
@@ -92,6 +96,7 @@ export async function buildApp(
   };
 
   await registerHealthRoutes(app, context);
+  await registerAuthRoutes(app, context);
   await registerRootRoutes(app, context);
   await registerFeedRoutes(app, context);
   await registerItemRoutes(app, context);

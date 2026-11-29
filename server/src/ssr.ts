@@ -73,7 +73,9 @@ export function isReservedPath(pathname: string): boolean {
     pathname === "/api" ||
     pathname.startsWith("/api/") ||
     pathname === "/media" ||
-    pathname.startsWith("/media/")
+    pathname.startsWith("/media/") ||
+    pathname === "/auth" ||
+    pathname.startsWith("/auth/")
   );
 }
 
