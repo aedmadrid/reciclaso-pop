@@ -1,5 +1,7 @@
 import { StyleSheet, Text } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useAppMode } from "../lib/appMode";
+import { startLogin } from "../store/session";
 import { colors, typography } from "../theme/tokens";
 import { Badge } from "./Badge";
 import { Button } from "./Button";
@@ -10,15 +12,9 @@ export interface LoginCardProps {
   description?: string;
 }
 
-function openLogin(): void {
-  if (typeof window !== "undefined") {
-    window.location.assign("/auth/login");
-  }
-}
-
 /**
  * Tarjeta para el estado anónimo. No hay formulario de login propio: el botón
- * lleva a `GET /auth/login`, que inicia el OAuth de VerificASO con PKCE.
+ * inicia el OAuth público de VerificASO con PKCE desde el navegador.
  */
 export function LoginCard({ title, description }: LoginCardProps) {
   const appMode = useAppMode();
@@ -36,7 +32,13 @@ export function LoginCard({ title, description }: LoginCardProps) {
       <Text style={styles.title}>{finalTitle}</Text>
       <Text style={styles.description}>{finalDescription}</Text>
       {!appMode ? (
-        <Button label="Entrar con VerificASO" onPress={openLogin} />
+        <Button
+          icon={<MaterialIcons color={colors.negro} name="login" size={22} />}
+          label="Entrar con VerificASO"
+          onPress={() => {
+            void startLogin();
+          }}
+        />
       ) : null}
     </Card>
   );

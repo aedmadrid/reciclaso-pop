@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
@@ -114,6 +115,9 @@ export default function ItemScreen() {
 
       <View style={styles.body}>
         <Button
+          icon={
+            <MaterialIcons color={colors.gris5} name="arrow-back" size={22} />
+          }
           label="Volver al feed"
           onPress={() => router.navigate("/")}
           variant="ghost"
@@ -181,12 +185,26 @@ export default function ItemScreen() {
               <View style={styles.actions}>
                 <Button
                   disabled={busy}
+                  icon={
+                    <MaterialIcons
+                      color={colors.negro}
+                      name="card-giftcard"
+                      size={22}
+                    />
+                  }
                   label="Regalar"
                   onPress={() => setGiftOpen(true)}
                   style={styles.flex}
                 />
                 <Button
                   disabled={busy}
+                  icon={
+                    <MaterialIcons
+                      color={colors.gris5}
+                      name="delete-outline"
+                      size={22}
+                    />
+                  }
                   label="Borrar"
                   loading={busy}
                   onPress={() => {

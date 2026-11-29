@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { karmaLines } from "../lib/karma";
 import type { Karma } from "../lib/types";
 import { colors, space, typography } from "../theme/tokens";
@@ -15,7 +16,15 @@ export function KarmaBlock({ karma, title = "Karma" }: KarmaBlockProps) {
   const [granted, received, total] = karmaLines(karma);
 
   return (
-    <Card title={title}>
+    <Card>
+      <View style={styles.header}>
+        <MaterialIcons
+          color={colors.negro}
+          name="volunteer-activism"
+          size={22}
+        />
+        <Text style={styles.title}>{title}</Text>
+      </View>
       <View style={styles.lines}>
         <Text style={styles.line}>{granted}</Text>
         <Text style={styles.line}>{received}</Text>
@@ -26,6 +35,15 @@ export function KarmaBlock({ karma, title = "Karma" }: KarmaBlockProps) {
 }
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+  },
+  title: {
+    ...typography.bodyStrong,
+    color: colors.negro,
+  },
   lines: {
     gap: space.xs,
   },

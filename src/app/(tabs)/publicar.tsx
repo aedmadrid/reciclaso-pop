@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Field } from "../../components/Field";
 import { LoginCard } from "../../components/LoginCard";
 import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
+import { Spinner } from "../../components/Spinner";
 import { ApiError, createItem, messageForError } from "../../lib/api";
 import {
   MAX_PHOTO_BYTES,
@@ -14,7 +16,6 @@ import {
   releasePreparedPhoto,
   type PreparedPhoto,
 } from "../../lib/image";
-import { getInitialSession } from "../../lib/ssrSession";
 import { refreshSession, useSession } from "../../store/session";
 import { colors, space, typography } from "../../theme/tokens";
 
@@ -75,8 +76,7 @@ async function prepareFiles(files: File[]): Promise<PreparedPhoto[]> {
 
 export default function PublicarScreen() {
   const router = useRouter();
-  const { me } = useSession();
-  const viewer = me ?? getInitialSession();
+  const { me, status } = useSession();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -221,7 +221,7 @@ export default function PublicarScreen() {
     }
   }, [description, photos, resetForm, router, title]);
 
-  if (!viewer) {
+  if (!me) {
     return (
       <Screen>
         <PageTitle
@@ -229,7 +229,11 @@ export default function PublicarScreen() {
           title="Publicar"
         />
         <View style={styles.body}>
-          <LoginCard title="Entra con VerificASO para publicar" />
+          {status === "loading" ? (
+            <Spinner label="Comprobando tu sesión…" padded />
+          ) : (
+            <LoginCard title="Entra con VerificASO para publicar" />
+          )}
         </View>
       </Screen>
     );
@@ -315,6 +319,13 @@ export default function PublicarScreen() {
           <View style={styles.photoActions}>
             <Button
               disabled={picking || submitting || photos.length >= 3}
+              icon={
+                <MaterialIcons
+                  color={colors.negro}
+                  name="photo-camera"
+                  size={22}
+                />
+              }
               label="Hacer foto"
               loading={picking}
               onPress={() => {

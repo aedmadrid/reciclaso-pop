@@ -1,5 +1,5 @@
 import { createReadStream, existsSync } from "node:fs";
-import { stat, writeFile } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -125,8 +125,7 @@ async function prepareSsrHeaders(
   request: FastifyRequest,
   _ctx: AppContext,
 ): Promise<void> {
-  // Un cliente nunca puede inyectar estas cabeceras internas.
-  removeRawHeader(request, "x-rso-session");
+  // Un cliente nunca puede inyectar la cabecera interna de modo ASO.app.
   removeRawHeader(request, "x-rso-app");
 
   const pathname = pathnameOf(request);
@@ -162,6 +161,48 @@ function getSsrHandler(serverDir: string): RequestHandler {
     };
   }
   return handlerCache.handler;
+}
+
+interface ExpoRoutesFile {
+  htmlRoutes?: Array<{ namedRegex?: unknown }>;
+}
+
+let routesCache: { dir: string; patterns: RegExp[] } | null = null;
+
+/**
+ * ¿La ruta la sirve una página real de Expo Router? Devuelve `null` si aún no
+ * hay `routes.json` (build incompleta): en ese caso decide el SSR.
+ *
+ * Sirve para que una URL de app que no existe responda un 404 de verdad en
+ * texto, en vez de devolver el HTML de la página de «no encontrado».
+ */
+export async function isKnownAppRoute(
+  serverDir: string,
+  pathname: string,
+): Promise<boolean | null> {
+  if (routesCache?.dir !== serverDir) {
+    try {
+      const raw = await readFile(
+        path.join(serverDir, "_expo", "routes.json"),
+        "utf8",
+      );
+      const parsed = JSON.parse(raw) as ExpoRoutesFile;
+      const patterns: RegExp[] = [];
+      for (const route of parsed.htmlRoutes ?? []) {
+        if (typeof route.namedRegex !== "string") continue;
+        try {
+          patterns.push(new RegExp(route.namedRegex));
+        } catch {
+          // Una ruta nueva con regex incompleta no debe tumbar el servidor.
+        }
+      }
+      routesCache = { dir: serverDir, patterns };
+    } catch {
+      return null;
+    }
+  }
+
+  return routesCache.patterns.some((pattern) => pattern.test(pathname));
 }
 
 function serverErrorHtml(): string {

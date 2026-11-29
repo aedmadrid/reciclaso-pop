@@ -42,6 +42,13 @@ describe("SSR de Expo Router, assets y 404", () => {
       path.join(dist, "client", "assets", "app.css"),
       "body{color:#040406}",
     );
+    await mkdir(path.join(dist, "server", "_expo"), { recursive: true });
+    await writeFile(
+      path.join(dist, "server", "_expo", "routes.json"),
+      JSON.stringify({
+        htmlRoutes: [{ namedRegex: "^(?:/\\(tabs\\))?(?:/)?$" }],
+      }),
+    );
 
     appConClient = await buildApp({
       pool: fakePool,
@@ -96,6 +103,16 @@ describe("SSR de Expo Router, assets y 404", () => {
       expect(response.headers["content-type"]).toContain("application/json");
       expect((response.json() as { error: string }).error).toBe("no_encontrado");
     }
+  });
+
+  test("una ruta de app desconocida da 404 en texto, no HTML", async () => {
+    const response = await appConClient.inject({
+      method: "GET",
+      url: "/no-existe",
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.headers["content-type"]).toContain("text/plain");
+    expect(response.body).toBe("No encontrado");
   });
 
   test("con dist/client sirve los assets reales con caché", async () => {

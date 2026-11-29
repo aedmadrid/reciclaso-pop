@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { giftItem, getPerson, messageForError } from "../lib/api";
 import { karmaLines } from "../lib/karma";
 import type { GiftResult, Item, Person } from "../lib/types";
@@ -123,6 +124,9 @@ export function GiftSheet({
 
         <Button
           disabled={searching || gifting}
+          icon={
+            <MaterialIcons color={colors.blanco} name="search" size={22} />
+          }
           label="Buscar"
           loading={searching}
           onPress={() => {
@@ -168,6 +172,13 @@ export function GiftSheet({
 
             <Button
               disabled={gifting}
+              icon={
+                <MaterialIcons
+                  color={colors.negro}
+                  name="card-giftcard"
+                  size={22}
+                />
+              }
               label="Confirmar regalo"
               loading={gifting}
               onPress={() => {

@@ -24,7 +24,7 @@ import { registerItemRoutes } from "./routes/items.js";
 import { registerMediaRoutes } from "./routes/media.js";
 import { registerPeopleRoutes } from "./routes/people.js";
 import { registerRootRoutes } from "./routes/root.js";
-import { isReservedPath, sendSsr, serveClientAsset } from "./ssr.js";
+import { isKnownAppRoute, isReservedPath, sendSsr, serveClientAsset } from "./ssr.js";
 
 export interface BuildAppOptions {
   pool: DbPool;
@@ -131,6 +131,15 @@ export async function buildApp(
 
     // Un asset que no existe no debe devolver HTML con 200.
     if (path.extname(pathname) !== "") {
+      return reply
+        .code(404)
+        .type("text/plain; charset=utf-8")
+        .send("No encontrado");
+    }
+
+    // Una URL de página que Expo Router no conoce responde 404 en texto, no
+    // con el HTML de la vista de «no encontrado».
+    if ((await isKnownAppRoute(serverDir, pathname)) === false) {
       return reply
         .code(404)
         .type("text/plain; charset=utf-8")

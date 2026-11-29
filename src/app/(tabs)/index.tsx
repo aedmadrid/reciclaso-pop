@@ -15,7 +15,6 @@ import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
 import { Spinner } from "../../components/Spinner";
 import { getFeed, messageForError } from "../../lib/api";
-import { getInitialSession } from "../../lib/ssrSession";
 import type { Item } from "../../lib/types";
 import { useSession } from "../../store/session";
 import { colors, space, typography } from "../../theme/tokens";
@@ -25,9 +24,7 @@ const PAGE_LIMIT = 20;
 export default function FeedScreen() {
   const router = useRouter();
   const { me } = useSession();
-  const initialSession = getInitialSession();
-  const viewer = me ?? initialSession;
-  const viewerName = viewer?.username ? `@${viewer.username}` : null;
+  const viewerName = me?.username ? `@${me.username}` : null;
 
   const [items, setItems] = useState<Item[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -101,19 +98,7 @@ export default function FeedScreen() {
         }
         title="Feed"
       />
-      <View style={styles.actions}>
-        <Button
-          label="Publicar algo"
-          onPress={() => router.navigate("/publicar")}
-        />
-        <Button
-          label="Refrescar"
-          loading={refreshing}
-          onPress={refresh}
-          variant="ghost"
-        />
-      </View>
-      {!viewer ? (
+      {!me ? (
         <View style={styles.guest}>
           <LoginCard />
         </View>
@@ -137,7 +122,7 @@ export default function FeedScreen() {
   ) : (
     <EmptyState
       action={
-        viewer ? (
+        me ? (
           <Button
             label="Publicar algo"
             onPress={() => router.navigate("/publicar")}
@@ -200,10 +185,6 @@ const styles = StyleSheet.create({
   header: {
     gap: space.sm,
     marginBottom: space.md,
-  },
-  actions: {
-    paddingHorizontal: space.md,
-    gap: space.sm,
   },
   error: {
     ...typography.caption,

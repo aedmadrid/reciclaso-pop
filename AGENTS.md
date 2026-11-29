@@ -245,14 +245,14 @@ legible. Los assets reales que carga `useFonts` siguen siendo los del bundle.
 
 ---
 
-## v2 — Web dinámica (SSR) y OAuth de VerificASO
+## v2 — Web dinámica (SSR) y sesión de VerificASO
 
 Esta app ya **no** se compila a nativo: no hay APK, iOS, EAS ni
 `npx expo prebuild`. El producto es una web dinámica, también dentro del
 webview de ASO.app.
 
 - **Un solo servidor**: `server/src/server.ts` (Fastify) sirve `/api/*`,
-  `/media/*`, `/auth/*` y, para el resto, el handler SSR de Expo Router
+  `/media/*` y, para el resto, el handler SSR de Expo Router
   (`expo-server/adapter/http`) sobre `dist/server`, con `reply.hijack()` y
   `req.raw`/`reply.raw`. Los assets salen de `dist/client`.
 - **Build**: `npx expo export --platform web` con
@@ -260,22 +260,65 @@ webview de ASO.app.
   `extra.router.unstable_useServerRendering = true`. Produce `dist/client`,
   `dist/server` y `dist/assets`. El HTML se renderiza en cada petición; no hay
   página prerenderizada.
-- **Sesión**: OAuth de VerificASO con authorization code + PKCE S256
-  (`client_id=reciclaso`). `GET /auth/login` guarda `state` + `code_verifier`
-  en la cookie temporal `rso_oauth`; `GET /auth/callback` canjea el código en
-  el servidor, lee `/api/oauth/userinfo`, hace upsert en `people` y crea la
-  sesión opaca `rso_session` (HttpOnly, SameSite=Lax, Secure en https).
-  `GET /auth/logout` borra sesión y cookie. El `access_token` no toca el JS.
-- **SSR con sesión**: Fastify resuelve la cookie antes de renderizar y deja el
-  perfil en la cabecera interna `x-rso-session`; `src/app/+html.tsx` la copia a
-  `window.__RSO_SESSION__` para hidratar sin parpadeos. `src/lib/ssrSession.ts`
-  y `src/lib/appMode.ts` leen esa primera sesión; después
-  `src/store/session.ts` refresca con `GET /api/me`.
-- **Puente de ASO.app**: `GET /?app=1&app_token=…` valida el token contra
-  VerificASO, crea la sesión y redirige a `/?app=1`. La API sigue aceptando
-  `Authorization: Bearer <token opaco>`.
+- **Sesión estilo EditorDeHorarios**: OAuth **público** con PKCE S256
+  (`client_id=reciclaso`, sin `client_secret`). `src/store/session.ts` genera
+  `code_verifier`/`state`, canjea el código en
+  `POST {VERIFICASO}/api/oauth/token` y guarda el `access_token` en
+  `localStorage` (`rso_token`). La API recibe `Authorization: Bearer` y valida
+  el token contra `/api/oauth/userinfo` en cada petición. No hay cookies, ni
+  `/auth/*` de servidor, ni tabla de sesiones.
+- **SSR anónimo**: el servidor no inyecta sesión. `src/lib/ssrSession.ts`
+  devuelve siempre `null`; `+html.tsx` solo copia `?app=1` a
+  `window.__RSO_APP__`. Al hidratar, `restoreSession()` llama a `/api/me`.
+- **Puente de ASO.app**: `?app=1&app_token=…` lo consume el cliente
+  (`consumeAppToken()`): guarda el token y limpia la URL. La API sigue
+  aceptando `Authorization: Bearer <access_token>`.
 - **Comandos**: `npx tsc --noEmit` (raíz), `cd server && npx tsc --noEmit`,
   `npx expo export --platform web`, y
   `cd server && DATABASE_URL=… bun test`. Para arrancar en local:
   `bun run dev` (o `node server/dist/server.js` desde la raíz con
   `WEB_DIST="$PWD/dist"`).
+
+---
+
+## ReciclASO POP
+
+Feed de materiales que la gente regala. Lee `SPEC.md`; manda sobre la
+plantilla. El backend está en `server/` (Fastify + Postgres) y el frontend en
+`src/` (Expo Router SSR).
+
+### Arranque local en 3 pasos
+
+1. **Postgres**: levanta el Postgres del proyecto (`docker compose up -d db` o
+   el contenedor de podman) y aplica el esquema; el servidor lo hace solo al
+   arrancar (`server/migrations/001_init.sql`).
+2. **Build web + servidor**:
+   `npx expo export --platform web && cd server && npm run build`.
+3. **Arrancar** desde la raíz con la BD y la `anon key` de VerificASO:
+   `DATABASE_URL=postgres://postgres:reciclaso_dev@127.0.0.1:55432/reciclaso VERIFICASO_ANON_KEY=… WEB_DIST="$PWD/dist" node server/dist/server.js`.
+   Abre `http://localhost:3000`.
+
+Copia `.env.example.server` a `.env` para ver el resto de variables
+(`VERIFICASO_URL`, `PUBLIC_ORIGIN`, `PHOTOS_DIR`, `VERIFICASO_SUPABASE_URL`…).
+
+### Dónde vive el karma
+
+En **VerificASO**, no en el Postgres del VPS: tablas `public.reciclaso_karma` y
+`public.reciclaso_karma_ledger` + RPCs `app_reciclaso_karma_get`,
+`app_reciclaso_karma_public` y `app_reciclaso_gift`. El SQL versionado aquí es
+`docs/verificaso-karma.sql`; **lo aplica Lucas en Supabase**. El servidor solo
+llama a las RPCs con la `anon key`. El regalo es idempotente por item.
+`users` es una caché de directorio (sub, username, display_name, avatar_url),
+sin contadores.
+
+### Qué no tocar
+
+- No toques `~/Git/aso-portal` ni ningún otro repo: los cambios de VerificASO
+  llegan como SQL en `docs/` y los aplica Lucas.
+- No reintroduzcas cookies de sesión, `/auth/*` de servidor, `sessions`,
+  `people`, `SESSION_TTL_DAYS` ni `OAUTH_CLIENT_SECRET`: el cliente es público
+  y el token vive en `localStorage`.
+- No hagas deploys, SSH, Coolify, Docker push, EAS ni builds nativos desde
+  esta plantilla. El `dist/` no se commitea.
+- No metas secretos en el chat ni en ficheros commiteados (`.env` está
+  ignorado).

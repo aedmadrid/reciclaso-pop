@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { ApiError, deleteItem, messageForError } from "../../lib/api";
 import { isAppMode } from "../../lib/appMode";
-import { getInitialSession } from "../../lib/ssrSession";
 import { confirmAction } from "../../lib/confirm";
 import type { GiftResult, Item } from "../../lib/types";
 import { Avatar } from "../../components/Avatar";
@@ -18,14 +18,13 @@ import { LoginCard } from "../../components/LoginCard";
 import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
 import { Spinner } from "../../components/Spinner";
-import { refreshSession, signOut, useSession } from "../../store/session";
+import { logout as clearSession, refreshSession, useSession } from "../../store/session";
 import { useTitleStyle } from "../../theme/title";
 import { colors, space, typography } from "../../theme/tokens";
 
 export default function PerfilScreen() {
   const router = useRouter();
-  const { me } = useSession();
-  const initialSession = getInitialSession();
+  const { me, status } = useSession();
   const sectionTitle = useTitleStyle("h2");
 
   const [giftItem, setGiftItem] = useState<Item | null>(null);
@@ -74,8 +73,9 @@ export default function PerfilScreen() {
     if (!confirmed) return;
 
     setLoggingOut(true);
-    signOut();
-  }, []);
+    clearSession();
+    router.replace("/");
+  }, [router]);
 
   if (!me) {
     return (
@@ -85,7 +85,7 @@ export default function PerfilScreen() {
           title="Perfil"
         />
         <View style={styles.body}>
-          {initialSession ? (
+          {status === "loading" ? (
             <Spinner label="Cargando tu perfil…" padded />
           ) : (
             <LoginCard />
@@ -160,11 +160,25 @@ export default function PerfilScreen() {
                   item.status === "disponible" ? (
                     <View style={styles.itemActions}>
                       <Button
+                        icon={
+                          <MaterialIcons
+                            color={colors.negro}
+                            name="card-giftcard"
+                            size={22}
+                          />
+                        }
                         label="Regalar"
                         onPress={() => setGiftItem(item)}
                         style={styles.flex}
                       />
                       <Button
+                        icon={
+                          <MaterialIcons
+                            color={colors.gris5}
+                            name="delete-outline"
+                            size={22}
+                          />
+                        }
                         label="Borrar"
                         loading={busyId === item.id}
                         onPress={() => {
@@ -201,6 +215,9 @@ export default function PerfilScreen() {
 
         {!isAppMode() ? (
           <Button
+            icon={
+              <MaterialIcons color={colors.gris5} name="logout" size={22} />
+            }
             label="Cerrar sesión"
             loading={loggingOut}
             onPress={() => {

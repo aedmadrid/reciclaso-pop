@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
@@ -60,6 +61,9 @@ export default function PersonaScreen() {
 
       <View style={styles.body}>
         <Button
+          icon={
+            <MaterialIcons color={colors.gris5} name="arrow-back" size={22} />
+          }
           label="Volver al feed"
           onPress={() => router.navigate("/")}
           variant="ghost"

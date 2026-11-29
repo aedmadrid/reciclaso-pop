@@ -14,13 +14,12 @@ services:
       VERIFICASO_URL: ${VERIFICASO_URL:-https://verificaso.aedm.org.es}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
       PHOTOS_DIR: /data/photos
-      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
       NODE_ENV: production
       PORT: 3000
       APP_VERSION: ${APP_VERSION:-1.0.0}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID:-}
-      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET:-}
+      VERIFICASO_SUPABASE_URL: ${VERIFICASO_SUPABASE_URL:-https://ibvlczkyeazkrgohlprm.supabase.co}
+      VERIFICASO_ANON_KEY: ${VERIFICASO_ANON_KEY:-}
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:

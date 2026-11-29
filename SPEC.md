@@ -23,7 +23,7 @@ Fuera (documentado, no se implementa aún):
 
 - opciones de contacto (chat, email, teléfono): **no existen**. El diseño deja hueco para ellas;
 - notificaciones push, moderación, reportes, búsqueda avanzada, edición de items;
-- karma en el perfil de VerificASO: fase aparte (`aso-portal` + Supabase);
+- que la web de VerificASO pinte ese karma en el perfil: fase aparte (`aso-portal`);
 - app nativa publicada: por ahora se consume como **build web** dentro del webview de ASO.app.
 
 ## 2. Reglas de visibilidad (no negociables)
@@ -48,12 +48,13 @@ vive en el navegador y, dentro de ASO.app, en su webview. El HTML se renderiza *
 cada petición** (Expo Router `web.output: "server"`, server rendering), no un export estático.
 
 Un solo dominio y un solo contenedor de aplicación: **Fastify** hace de servidor Node y encadena,
-en este orden, la API (`/api/*`), las fotos (`/media/*`), las rutas de OAuth (`/auth/*`) y el handler
-SSR de Expo Router para el resto. Así no hay CORS y la cookie de sesión es de primera parte.
+en este orden, la API (`/api/*`), las fotos (`/media/*`) y el handler SSR de Expo Router para el
+resto. Así no hay CORS. **No hay cookies de sesión ni rutas `/auth/*` de servidor**: el OAuth con
+PKCE ocurre en el navegador y cada llamada autenticada lleva `Authorization: Bearer`.
 
 ```
 Coolify (VPS)  docker compose
-├── app      Node 22 + Fastify + SSR de Expo Router → /, /api/*, /media/*, /auth/*
+├── app      Node 22 + Fastify + SSR de Expo Router → /, /api/*, /media/*
 ├── db       postgres:16                            → volumen pgdata
 └── volumen  fotos                                  → /data/photos (servido por la API)
 ```
@@ -66,58 +67,58 @@ Coolify (VPS)  docker compose
   de Expo no se commitea.
 - En local: `bun run dev` levanta el servidor en `http://localhost:3000` con el OAuth real.
 
-## 4. Sesión: OAuth de VerificASO (authorization code + PKCE) y puente del webview
+## 4. Sesión: OAuth público de VerificASO (PKCE S256) y puente del webview
 
-La sesión **no** se inventa aquí: ReciclASO POP es un **cliente OAuth de VerificASO**
-(`client_id = reciclaso`, cliente público, PKCE S256, scopes `identity profile.name`), como
-EdHorario. El intercambio de código se hace **en el servidor**; el `access_token` no toca el JS.
+ReciclASO POP es un **cliente OAuth público de VerificASO** (`client_id = reciclaso`): no tiene
+`client_secret`. El flujo y el almacenamiento del token son los de EditorDeHorarios.
 
 Flujo en navegador (local y producción):
 
-1. `GET /auth/login` → genera `code_verifier` + `state` (se guardan en cookie httpOnly de corta
-   duración), `code_challenge = BASE64URL(SHA256(verifier))` y redirige a
-   `{VERIFICASO_URL}/oauth/authorize?response_type=code&client_id=reciclaso&redirect_uri=<PUBLIC_ORIGIN>/auth/callback&scope=identity%20profile.name&state=…&code_challenge=…&code_challenge_method=S256`.
-2. VerificASO devuelve `GET /auth/callback?code=…&state=…`; se valida el `state` (comparación en
-   tiempo constante) y se canjea el código con `POST {VERIFICASO_URL}/api/oauth/token`
-   (`grant_type=authorization_code`, `code`, `redirect_uri`, `client_id`, `code_verifier`).
-3. Con el `access_token`: `GET {VERIFICASO_URL}/api/oauth/userinfo` → `sub`, `username`,
-   `nombre`, `picture`. `upsert` en `people` (karma inicial 5 si es nuevo), sesión opaca propia,
-   cookie **`rso_session` HttpOnly, SameSite=Lax, Secure en https** y `302` a `/`.
-4. `GET /auth/logout` (y `POST /api/session/logout`) borran cookie y sesión.
+1. `startLogin()` genera `code_verifier` y `state` (en `sessionStorage`), calcula
+   `code_challenge = BASE64URL(SHA256(verifier))` y navega a
+   `{VERIFICASO_URL}/oauth/authorize?response_type=code&client_id=reciclaso&redirect_uri=<origin>/auth/callback&scope=identity%20profile.name%20profile.username&state=…&code_challenge=…&code_challenge_method=S256`.
+2. VerificASO vuelve a `/auth/callback?code=…&state=…` (ruta de cliente de Expo Router). Se valida
+   el `state` contra `sessionStorage` y se canjea el código en el navegador con
+   `POST {VERIFICASO_URL}/api/oauth/token` (`grant_type=authorization_code`, `code`, `redirect_uri`,
+   `client_id`, `code_verifier`; **sin `client_secret`**).
+3. El `access_token` se guarda en `localStorage` (`rso_token`) y la app vuelve a `/`. Cada petición
+   a la API manda `Authorization: Bearer <access_token>`; el servidor lo valida en cada petición
+   contra `{VERIFICASO_URL}/api/oauth/userinfo` y hace upsert en `users` (caché de directorio).
+4. `logout()` borra el token de `localStorage`; no hay llamada de red ni cookie que invalidar. El
+   `access_token` caduca en VerificASO.
 
 Dentro del webview de ASO.app (Google bloquea los logins en webview) se mantiene el **puente** del
-ecosistema: `GET /?app=1&app_token=<access_token>` valida el token contra
-`{VERIFICASO_URL}/api/oauth/userinfo`, crea la misma sesión y redirige a `/?app=1` para que el token
-no se quede en la URL. Si el token no vale, la app sigue en anónimo.
-
-La API también acepta `Authorization: Bearer <token opaco>` para pruebas desde terminal.
+ecosistema: la app abre `GET /?app=1&app_token=<access_token>`, `consumeAppToken()` guarda el token
+en `localStorage` y limpia `app_token` de la URL con `history.replaceState`. Si el token no vale,
+`GET /api/me` responde 401 y la app sigue en anónimo.
 
 `?app=1` en la UI: sin cabecera propia de web, sin footer, `safe-area-inset` y sin ningún chrome de
-web; el título de página usa `PageTitle` (TitleFont 300, 40/46 en móvil).
+web; el título de página usa `PageTitle` (TitleFont 300, 40/46 en móvil). En app mode no se ofrece
+«Cerrar sesión».
 
-## 5. Modelo de datos (Postgres)
+## 5. Modelo de datos
+
+La BD del VPS es solo el contenido. **El karma vive en VerificASO** (Supabase): tablas
+`public.reciclaso_karma` y `public.reciclaso_karma_ledger`, más las RPCs de
+`docs/verificaso-karma.sql`. El SQL se aplica en el panel de VerificASO; aquí solo se versiona.
 
 ```sql
-people (
-  sub            text primary key,          -- sub de VerificASO
-  username       text,                      -- sin @, null si no tiene
-  display_name   text,
-  avatar_url     text,                      -- picture de VerificASO (?format=png)
-  karma_initial  int not null default 5,
-  karma_given    int not null default 0,    -- suma de +1 por regalar
-  karma_received int not null default 0,    -- suma de −1 por recibir
-  created_at     timestamptz not null default now(),
-  updated_at     timestamptz not null default now(),
-  unique (lower(username))
+users (                       -- caché de directorio, NO es login ni tiene contadores
+  sub          text primary key,
+  username     text,          -- sin @, puede cambiar en VerificASO
+  display_name text,
+  avatar_url   text,          -- picture de VerificASO (?format=png)
+  updated_at   timestamptz not null default now()
 );
+create unique index users_username_lower_idx on users (lower(username));
 
 items (
   id          uuid primary key default gen_random_uuid(),
-  author_sub  text not null references people(sub),
+  author_sub  text not null references users(sub),
   title       text not null check (char_length(title) between 3 and 80),
   description text not null check (char_length(description) between 3 and 600),
   status      text not null default 'disponible' check (status in ('disponible','regalado','borrado')),
-  receiver_sub text references people(sub),
+  receiver_sub text references users(sub),
   gifted_at   timestamptz,
   deleted_at  timestamptz,
   created_at  timestamptz not null default now()
@@ -127,47 +128,47 @@ item_photos (
   id       uuid primary key default gen_random_uuid(),
   item_id  uuid not null references items(id) on delete cascade,
   position smallint not null check (position between 1 and 3),
-  file     text not null,                   -- nombre en el volumen
+  file     text not null,     -- nombre en el volumen
   bytes    int not null,
   width    int not null, height int not null,
   unique (item_id, position)
 );
 
-karma_events (
+karma_events (                -- auditoría local, una fila por item regalado
   id           uuid primary key default gen_random_uuid(),
-  item_id      uuid not null unique references items(id),   -- 1 evento por item
-  giver_sub    text not null references people(sub),
-  receiver_sub text not null references people(sub),
+  item_id      uuid not null unique references items(id),
+  giver_sub    text not null references users(sub),
+  receiver_sub text not null references users(sub),
   created_at   timestamptz not null default now(),
   check (giver_sub <> receiver_sub)
 );
-
-sessions (
-  token_hash text primary key,               -- sha256 del token opaco
-  sub        text not null references people(sub),
-  created_at timestamptz not null default now(),
-  expires_at timestamptz not null
-);
 ```
 
-Karma total **siempre se calcula**: `karma_initial + karma_given - karma_received`. Las columnas
-`karma_*` son contadores desnormalizados que solo escribe la transacción de regalo; la fuente de
-verdad auditable es `karma_events`. Un item solo puede regalarse **una vez** (`unique(item_id)`),
-así que un doble clic o un reintento no mueve el karma dos veces.
+No existen las tablas `sessions` ni `people`: no hay sesión propia. `users` es solo una caché para
+resolver `@usuario` y pintar autores; no guarda karma ni contadores.
+
+Karma total siempre calculado en VerificASO: `5 + given − received` (puede ser negativo). El regalo
+es **idempotente por item** en la RPC `app_reciclaso_gift` (ledger con `item_id` único): un doble
+clic o un reintento no mueve el karma dos veces. Las otras dos RPCs son
+`app_reciclaso_karma_get(p_token_hash)` y `app_reciclaso_karma_public(p_username)`.
 
 ## 6. API (todas JSON salvo fotos)
+
+Todas las rutas viven en el mismo origen. La autenticación es **siempre**
+`Authorization: Bearer <access_token de VerificASO>`; no hay cookie.
 
 Públicas:
 
 - `GET /api/feed?cursor=<created_at,id>&limit=20`
   → `{ items: [{ id, title, description, status, created_at, photos: [{ id, w, h }], author: null | { username, display_name, avatar_url } }], nextCursor }`
-  `author` es **`null` sin sesión**. Sin items `borrado`. `regalado` sí aparece, con su badge.
-- `GET /api/items/:id` → mismo shape + `author` según sesión.
+  `author` es **`null` sin Bearer válido**. Sin items `borrado`. `regalado` sí aparece, con su badge.
+- `GET /api/items/:id` → mismo shape + `author` según el Bearer.
 - `GET /media/:photoId` → bytes WebP, `Cache-Control: public, max-age=31536000, immutable`.
 - `GET /api/people/:username` → `{ username, karma: { initial, given, received, total }, items: [...], isMe }`
-  Sin sesión: solo `username` + karma + items (los materiales son públicos) y **sin** avatar.
+  Sin sesión: solo `username` + karma (leído de VerificASO) + items; **sin** avatar.
+- `GET /api/health` → `{ ok: true, db: true, version }`.
 
-Con sesión (cookie o Bearer):
+Con Bearer válido:
 
 - `GET /api/me` → `{ sub, username, display_name, avatar_url, karma: { initial, given, received, total }, items: [...], myItems: [...] }`
 - `POST /api/items` — `multipart/form-data`: `title`, `description`, `photos` (1–3 archivos)
@@ -175,12 +176,14 @@ Con sesión (cookie o Bearer):
   Reencoda **siempre** en servidor con `sharp` a WebP (lado mayor ≤ 1600 px, calidad hasta que
   pese ≤ 150 KB, mínimo 40), quita EXIF y calcula `width`/`height` reales.
 - `POST /api/items/:id/gift` — `{ receiver: "@usuario" | "<sub>" }` → `200 { item, karma }`.
-  Solo el autor; solo si `status = 'disponible'`; el receptor debe existir en `people`
-  (si no existe → `404 receptor_desconocido`). Efecto: `status='regalado'`, `giver +1`,
-  `receiver −1`, fila en `karma_events`, todo en **una transacción**.
+  Solo el autor; solo si `status = 'disponible'`; el receptor debe existir en VerificASO
+  (si no existe → `404 receptor_desconocido`). Efecto: la RPC mueve el karma (`giver +1`,
+  `receiver −1`) de forma idempotente y, en la misma transacción local, el item pasa a
+  `status='regalado'` y se apunta en `karma_events`.
 - `POST /api/items/:id/delete` → `200 { item }`. Solo el autor. Soft delete (`status='borrado'`).
   Un item regalado **no** se puede borrar (el karma ya se movió) → `409 ya_regalado`.
-- `POST /api/session/logout` → `204`, borra cookie y sesión.
+
+No existe `POST /api/session/logout`: cerrar sesión es local (borrar el token).
 
 Errores: `{ error: "<codigo_snake>", message: "<texto legible en español>" }` y códigos HTTP
 honestos (401 / 403 / 404 / 409 / 413 / 422 / 429). Nunca un 500 mudo: se registra el error real.
@@ -211,8 +214,13 @@ Regalar abre una hoja (`Sheet`) con un campo de búsqueda por `@usuario` y confi
 
 - `docker-compose.yml` + `Dockerfile` en el repo, pensados para Coolify (un servicio `app`, uno
   `db`, volumen de fotos montado en `/data/photos`).
-- Variables: `DATABASE_URL`, `VERIFICASO_URL`, `PUBLIC_ORIGIN`, `PHOTOS_DIR`, `SESSION_TTL_DAYS`,
-  `NODE_ENV`, `PORT`.
+- Variables reales: `DATABASE_URL`, `VERIFICASO_URL`, `PUBLIC_ORIGIN`, `PHOTOS_DIR`, `NODE_ENV`,
+  `PORT`, `WEB_DIST=./dist`, `VERIFICASO_SUPABASE_URL`, `VERIFICASO_ANON_KEY`, `APP_VERSION` y
+  `LOG_LEVEL`. En compose, además, `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` /
+  `APP_PORT`. No hay `OAUTH_*` ni `SESSION_TTL_DAYS`: el cliente OAuth es público y no hay sesión
+  de servidor.
+- `VERIFICASO_ANON_KEY` es la `anon key` pública del proyecto Supabase de VerificASO (dashboard de
+  Supabase → Settings → API). Sin ella, `/api/me` y el regalo responden `503 karma_no_disponible`.
 - Healthcheck `GET /api/health` → `{ ok: true, db: true, version }`.
 - Dominio previsto: `reciclaso.aedm.org.es` (se confirma antes de tocar DNS).
 

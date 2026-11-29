@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { restoreSession } from "../store/session";
+import { restoreSession, consumeAppToken } from "../store/session";
 import { colors } from "../theme/tokens";
 
 /**
@@ -17,6 +17,9 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    // Puente de ASO.app: `?app_token=` se guarda y se limpia antes de pedir
+    // `/api/me`.
+    consumeAppToken();
     void restoreSession();
   }, []);
 
@@ -29,6 +32,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="auth/callback" />
         <Stack.Screen name="item/[id]" />
         <Stack.Screen name="persona/[username]" />
       </Stack>

@@ -1,16 +1,14 @@
 import { Tabs } from "expo-router";
-import { StyleSheet, View, type ColorValue } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { StyleSheet, type ColorValue } from "react-native";
+import type { ComponentProps } from "react";
 import { colors, fonts } from "../../theme/tokens";
 
-function TabMark({ color }: { color: ColorValue }) {
-  return <View style={[styles.mark, { backgroundColor: color }]} />;
-}
+type IconName = ComponentProps<typeof MaterialIcons>["name"];
 
-function tabIcon(color: ColorValue, focused: boolean) {
-  return (
-    <View style={[styles.iconWrap, focused && styles.iconActive]}>
-      <TabMark color={color} />
-    </View>
+function tabIcon(name: IconName) {
+  return ({ color }: { color: ColorValue }) => (
+    <MaterialIcons color={color as string} name={name} size={24} />
   );
 }
 
@@ -31,21 +29,21 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Feed",
-          tabBarIcon: ({ color, focused }) => tabIcon(color, focused),
+          tabBarIcon: tabIcon("grid-view"),
         }}
       />
       <Tabs.Screen
         name="publicar"
         options={{
           title: "Publicar",
-          tabBarIcon: ({ color, focused }) => tabIcon(color, focused),
+          tabBarIcon: tabIcon("add-circle-outline"),
         }}
       />
       <Tabs.Screen
         name="perfil"
         options={{
           title: "Perfil",
-          tabBarIcon: ({ color, focused }) => tabIcon(color, focused),
+          tabBarIcon: tabIcon("person-outline"),
         }}
       />
     </Tabs>
@@ -64,20 +62,5 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     paddingTop: 4,
-  },
-  iconWrap: {
-    width: 18,
-    height: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconActive: {
-    borderBottomWidth: 2,
-    borderBottomColor: colors.verde,
-    paddingBottom: 2,
-  },
-  mark: {
-    width: 8,
-    height: 8,
   },
 });

@@ -8,10 +8,9 @@ import { requestHeaders } from "expo-server";
 /**
  * Documento HTML raíz, renderizado en el servidor en cada petición.
  *
- * Aprovecha el scope de la petición de `expo-server` para leer las cabeceras
- * internas que Fastify añade con la sesión ya resuelta (`x-rso-session`) y el
- * modo ASO.app (`x-rso-app`). El mismo valor se deja en `window` para que la
- * hidratación del cliente pinte exactamente lo mismo que el HTML del servidor.
+ * El servidor no inyecta sesión (el token vive en `localStorage`), solo el
+ * modo ASO.app (`?app=1`) en la cabecera interna `x-rso-app`. El mismo valor
+ * se deja en `window` para que la hidratación pinte lo mismo que el HTML.
  *
  * `headNodes` y `bodyNodes` son los recursos que inyecta el renderer de Expo
  * (CSS, scripts de hidratación y fuentes): sin ellos la página no hidrata.
@@ -20,21 +19,16 @@ export default function Root({ children }: PropsWithChildren) {
   const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } =
     useServerDocumentContext();
 
-  let session = "";
   let appMode = "";
 
   try {
-    const headers = requestHeaders();
-    session = headers.get("x-rso-session") ?? "";
-    appMode = headers.get("x-rso-app") ?? "";
+    appMode = requestHeaders().get("x-rso-app") ?? "";
   } catch {
-    // Fuera de una petición (por ejemplo, en herramientas de build) no hay
-    // scope de servidor: se renderiza el documento anónimo.
+    // Fuera de una petición (herramientas de build) no hay scope de servidor:
+    // se renderiza el documento normal.
   }
 
-  const bootstrap = `window.__RSO_SESSION__=${JSON.stringify(
-    session,
-  )};window.__RSO_APP__=${JSON.stringify(appMode)};`;
+  const bootstrap = `window.__RSO_APP__=${JSON.stringify(appMode)};`;
 
   return (
     <html lang="es" {...htmlAttributes}>

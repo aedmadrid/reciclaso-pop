@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { API_URL } from "./config.ts";
+import { readToken } from "./token.ts";
 import {
   apiOrigin,
   feedPath,
@@ -77,12 +78,17 @@ async function request<T>(
   const headers = new Headers(init.headers);
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
 
+  // El token de VerificASO es la única credencial: viaja como Bearer.
+  const token = readToken();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
   let response: Response;
   try {
     response = await fetch(joinApi(API_BASE, path), {
       ...init,
       headers,
-      credentials: Platform.OS === "web" ? "include" : init.credentials,
     });
   } catch {
     throw new ApiError(
@@ -111,6 +117,16 @@ async function request<T>(
       message,
       response.status,
       typeof data.error === "string" ? data.error : null,
+    );
+  }
+
+  // Nunca se entrega `null` a la UI: una respuesta 200 tiene que ser un
+  // objeto JSON con datos.
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ApiError(
+      "La API no ha respondido con datos. Inténtalo de nuevo.",
+      response.status,
+      "respuesta_invalida",
     );
   }
 
@@ -193,11 +209,6 @@ export async function deleteItem(id: string): Promise<Item> {
     { method: "POST" },
   );
   return result.item;
-}
-
-/** POST /api/session/logout */
-export async function logout(): Promise<void> {
-  await request<void>("/session/logout", { method: "POST" });
 }
 
 /** Mensaje legible para cualquier error de la API. */

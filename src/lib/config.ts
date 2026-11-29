@@ -6,3 +6,9 @@
  * que sirvan la API en otro origen.
  */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL?.trim() || "";
+
+/** Base pública de VerificASO para el OAuth con PKCE (sin barra final). */
+export const VERIFICASO_URL = (
+  process.env.EXPO_PUBLIC_VERIFICASO_URL?.trim() ||
+  "https://verificaso.aedm.org.es"
+).replace(/\/+$/, "");
