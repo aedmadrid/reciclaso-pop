@@ -1,18 +1,20 @@
-import { Redirect, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
 import { StyleSheet, View, type ColorValue } from "react-native";
-import { useSession } from "../../store/session";
 import { colors, fonts } from "../../theme/tokens";
 
 function TabMark({ color }: { color: ColorValue }) {
   return <View style={[styles.mark, { backgroundColor: color }]} />;
 }
 
+function tabIcon(color: ColorValue, focused: boolean) {
+  return (
+    <View style={[styles.iconWrap, focused && styles.iconActive]}>
+      <TabMark color={color} />
+    </View>
+  );
+}
+
 export default function TabsLayout() {
-  const { status, token } = useSession();
-
-  if (status === "loading") return null;
-  if (!token) return <Redirect href="/entrar" />;
-
   return (
     <Tabs
       screenOptions={{
@@ -22,28 +24,28 @@ export default function TabsLayout() {
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: styles.tabItem,
+        tabBarHideOnKeyboard: true,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Inicio",
-          tabBarIcon: ({ color, focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <TabMark color={color} />
-            </View>
-          ),
+          title: "Feed",
+          tabBarIcon: ({ color, focused }) => tabIcon(color, focused),
         }}
       />
       <Tabs.Screen
-        name="webs"
+        name="publicar"
         options={{
-          title: "Webs",
-          tabBarIcon: ({ color, focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <TabMark color={color} />
-            </View>
-          ),
+          title: "Publicar",
+          tabBarIcon: ({ color, focused }) => tabIcon(color, focused),
+        }}
+      />
+      <Tabs.Screen
+        name="perfil"
+        options={{
+          title: "Perfil",
+          tabBarIcon: ({ color, focused }) => tabIcon(color, focused),
         }}
       />
     </Tabs>

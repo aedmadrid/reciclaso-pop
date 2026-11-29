@@ -1,11 +1,8 @@
 /**
- * Configuración pública de la app.
+ * Configuración pública de la app web.
  *
- * Expo sustituye `process.env.EXPO_PUBLIC_*` en tiempo de build. El valor por
- * defecto está también documentado en `.env.example` y en `app.json`
- * (`expo.extra.verificasoUrl`).
+ * En web la API vive en el mismo origen (`/api`), así que normalmente no hace
+ * falta configurar nada. `EXPO_PUBLIC_API_URL` queda como escape para entornos
+ * que sirvan la API en otro origen.
  */
-export const VERIFICASO_URL = (
-  process.env.EXPO_PUBLIC_VERIFICASO_URL?.trim() ||
-  "https://verificaso.aedm.org.es"
-).replace(/\/+$/, "");
+export const API_URL = process.env.EXPO_PUBLIC_API_URL?.trim() || "";

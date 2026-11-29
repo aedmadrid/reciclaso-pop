@@ -1,278 +1,222 @@
-import { useCallback, useMemo, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
-import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
-import { Field } from "../../components/Field";
+import { ItemCard } from "../../components/ItemCard";
+import { LoginCard } from "../../components/LoginCard";
 import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
-import { Sheet } from "../../components/Sheet";
 import { Spinner } from "../../components/Spinner";
-import { signOut, useSession } from "../../store/session";
-import { useTitleWeight } from "../../theme/title";
+import { getFeed, messageForError } from "../../lib/api";
+import { getInitialSession } from "../../lib/ssrSession";
+import type { Item } from "../../lib/types";
+import { useSession } from "../../store/session";
 import { colors, space, typography } from "../../theme/tokens";
 
-function maskToken(token: string): string {
-  if (token.length <= 12) return `${token.slice(0, 3)}…`;
-  return `${token.slice(0, 6)}…${token.slice(-4)}`;
-}
+const PAGE_LIMIT = 20;
 
-export default function InicioScreen() {
+export default function FeedScreen() {
   const router = useRouter();
-  const { token, profile } = useSession();
-  const titleWeight = useTitleWeight();
+  const { me } = useSession();
+  const initialSession = getInitialSession();
+  const viewer = me ?? initialSession;
+  const viewerName = viewer?.username ? `@${viewer.username}` : null;
 
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [demoEmail, setDemoEmail] = useState("");
-  const [demoPassword, setDemoPassword] = useState("");
-  const [demoName, setDemoName] = useState("");
-  const [demoError, setDemoError] = useState<string | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const displayName = useMemo(() => {
-    const name = profile?.name ?? profile?.display_name ?? profile?.username;
-    if (typeof name === "string" && name.trim()) return name.trim();
-    if (typeof profile?.email === "string" && profile.email) {
-      return profile.email;
-    }
-    return token ? "Sesión de VerificASO" : "Sin sesión";
-  }, [profile, token]);
+  const generation = useRef(0);
 
-  const doLogout = useCallback(async () => {
-    setLoggingOut(true);
+  const load = useCallback(async (mode: "initial" | "refresh") => {
+    const id = ++generation.current;
+    if (mode === "initial") setInitialLoading(true);
+    else setRefreshing(true);
+    setError(null);
+
     try {
-      await signOut();
-      router.replace("/entrar");
+      const page = await getFeed(null, PAGE_LIMIT);
+      if (id !== generation.current) return;
+      setItems(page.items);
+      setNextCursor(page.nextCursor);
+    } catch (loadError) {
+      if (id === generation.current) setError(messageForError(loadError));
     } finally {
-      setLoggingOut(false);
+      if (id === generation.current) {
+        setInitialLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [router]);
+  }, []);
 
-  const confirmLogout = useCallback(() => {
-    Alert.alert(
-      "Cerrar sesión",
-      "Se borrará el token y la sesión de los webviews. ¿Continuar?",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Cerrar sesión",
-          style: "destructive",
-          onPress: () => {
-            void doLogout();
-          },
-        },
-      ],
-    );
-  }, [doLogout]);
+  // La respuesta del feed cambia con la sesión (aparece o no el autor).
+  useEffect(() => {
+    void load("initial");
+  }, [load, me?.sub]);
 
-  const validateDemo = useCallback(() => {
-    if (!demoEmail.includes("@")) {
-      setDemoError("Escribe un correo válido.");
-      return;
+  const loadMore = useCallback(async () => {
+    if (initialLoading || refreshing || loadingMore || !nextCursor) return;
+
+    const id = generation.current;
+    setLoadingMore(true);
+    try {
+      const page = await getFeed(nextCursor, PAGE_LIMIT);
+      if (id !== generation.current) return;
+      setItems((previous) => {
+        const seen = new Set(previous.map((item) => item.id));
+        return [
+          ...previous,
+          ...page.items.filter((item) => !seen.has(item.id)),
+        ];
+      });
+      setNextCursor(page.nextCursor);
+    } catch (loadError) {
+      if (id === generation.current) setError(messageForError(loadError));
+    } finally {
+      if (id === generation.current) setLoadingMore(false);
     }
-    if (demoPassword.length < 4) {
-      setDemoError("La contraseña es demasiado corta.");
-      return;
-    }
-    setDemoError(null);
-    setSheetOpen(true);
-  }, [demoEmail, demoPassword]);
+  }, [initialLoading, loadingMore, nextCursor, refreshing]);
 
-  return (
-    <Screen>
+  const refresh = useCallback(() => {
+    void load("refresh");
+  }, [load]);
+
+  const header = (
+    <View style={styles.header}>
       <PageTitle
-        title="Inicio"
-        subtitle="Sistema de diseño y base de las apps de la AEDM"
+        subtitle={
+          viewerName
+            ? `Sesión de ${viewerName}. Materiales que la gente regala.`
+            : "Explora materiales. Entra con VerificASO para ver quién los regala."
+        }
+        title="Feed"
       />
-
-      <View style={styles.body}>
-        <Card>
-          <View style={styles.rowBetween}>
-            <Badge
-              label={token ? "Sesión activa" : "Sin sesión"}
-              tone={token ? "verde" : "neutro"}
-            />
-            <Text style={styles.caption}>VerificASO</Text>
-          </View>
-          <Text style={[styles.name, { fontWeight: titleWeight }]}>
-            {displayName}
-          </Text>
-          {token ? (
-            <Text style={styles.caption}>Token {maskToken(token)}</Text>
-          ) : (
-            <Text style={styles.caption}>
-              Entra para abrir las webs de la casa con la sesión inyectada.
-            </Text>
-          )}
-          {token ? (
-            <Button
-              label="Cerrar sesión"
-              loading={loggingOut}
-              onPress={confirmLogout}
-              variant="secondary"
-            />
-          ) : (
-            <Button label="Entrar" onPress={() => router.push("/entrar")} />
-          )}
-        </Card>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { fontWeight: titleWeight }]}>
-            Botones
-          </Text>
-          <Button label="Primario" onPress={() => setSheetOpen(true)} />
-          <Button
-            label="Secundario"
-            onPress={() => setSheetOpen(true)}
-            variant="secondary"
-          />
-          <Button
-            label="Fantasma"
-            onPress={() => setSheetOpen(true)}
-            variant="ghost"
-          />
-          <Button label="Cargando" loading />
-          <Button disabled label="Deshabilitado" />
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { fontWeight: titleWeight }]}>
-            Formulario
-          </Text>
-          <Card>
-            <Field
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              label="Correo"
-              onChangeText={(value) => {
-                setDemoEmail(value);
-                setDemoError(null);
-              }}
-              placeholder="tu@educamadrid.es"
-              value={demoEmail}
-            />
-            <Field
-              error={demoError}
-              label="Contraseña"
-              onChangeText={(value) => {
-                setDemoPassword(value);
-                setDemoError(null);
-              }}
-              placeholder="••••••••"
-              secureTextEntry
-              value={demoPassword}
-            />
-            <Button label="Validar y abrir hoja" onPress={validateDemo} />
-          </Card>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { fontWeight: titleWeight }]}>
-            Etiquetas
-          </Text>
-          <View style={styles.rowWrap}>
-            <Badge label="Verde" tone="verde" />
-            <Badge label="Azul" tone="azul" />
-            <Badge label="Lila" tone="lila" />
-            <Badge label="Rojo" tone="rojo" />
-            <Badge label="Negro" tone="negro" />
-            <Badge label="Neutro" />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { fontWeight: titleWeight }]}>
-            Estado vacío
-          </Text>
-          <Card>
-            <EmptyState
-              action={
-                <Button
-                  label="Abrir hoja"
-                  onPress={() => setSheetOpen(true)}
-                  variant="ghost"
-                />
-              }
-              description="Aquí aparecerá el contenido cuando exista. Mientras tanto, este es el estado vacío del sistema."
-              title="Todavía no hay nada"
-            />
-          </Card>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { fontWeight: titleWeight }]}>
-            Cargando
-          </Text>
-          <Card>
-            <Spinner label="Sincronizando con VerificASO…" padded />
-          </Card>
-        </View>
-      </View>
-
-      <Sheet
-        onClose={() => setSheetOpen(false)}
-        title="Hoja de ejemplo"
-        visible={sheetOpen}
-      >
-        <Text style={styles.sheetText}>
-          Modal nativo con backdrop y asa. Sirve para formularios y acciones
-          rápidas sin añadir librerías de bottom sheets.
-        </Text>
-        <Field
-          label="Nombre para la hoja"
-          onChangeText={setDemoName}
-          placeholder="Escribe algo"
-          value={demoName}
-        />
-        <Button label="Listo" onPress={() => setSheetOpen(false)} />
+      <View style={styles.actions}>
         <Button
-          label="Cancelar"
-          onPress={() => setSheetOpen(false)}
+          label="Publicar algo"
+          onPress={() => router.navigate("/publicar")}
+        />
+        <Button
+          label="Refrescar"
+          loading={refreshing}
+          onPress={refresh}
           variant="ghost"
         />
-      </Sheet>
+      </View>
+      {!viewer ? (
+        <View style={styles.guest}>
+          <LoginCard />
+        </View>
+      ) : null}
+      {error ? (
+        <Text accessibilityLiveRegion="polite" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  const empty = initialLoading ? (
+    <Spinner label="Cargando materiales…" padded />
+  ) : error ? (
+    <EmptyState
+      action={<Button label="Reintentar" onPress={() => void load("initial")} />}
+      description={error}
+      title="No se pudo cargar el feed"
+    />
+  ) : (
+    <EmptyState
+      action={
+        viewer ? (
+          <Button
+            label="Publicar algo"
+            onPress={() => router.navigate("/publicar")}
+          />
+        ) : undefined
+      }
+      description="Cuando alguien regale material aparecerá aquí."
+      title="Todavía no hay materiales"
+    />
+  );
+
+  return (
+    <Screen edges={["top", "left", "right"]} scroll={false}>
+      <FlatList
+        contentContainerStyle={styles.list}
+        data={items}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        keyExtractor={(item) => item.id}
+        ListEmptyComponent={empty}
+        ListFooterComponent={
+          loadingMore ? <Spinner label="Cargando más…" padded /> : null
+        }
+        ListHeaderComponent={header}
+        onEndReached={() => {
+          void loadMore();
+        }}
+        onEndReachedThreshold={0.4}
+        refreshControl={
+          <RefreshControl
+            colors={[colors.negro]}
+            onRefresh={refresh}
+            refreshing={refreshing}
+            tintColor={colors.negro}
+          />
+        }
+        renderItem={({ item }) => (
+          <View style={styles.itemWrap}>
+            <ItemCard
+              item={item}
+              onPress={() =>
+                router.push({
+                  pathname: "/item/[id]",
+                  params: { id: item.id },
+                })
+              }
+            />
+          </View>
+        )}
+        showsVerticalScrollIndicator={false}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  body: {
-    paddingHorizontal: space.md,
-    paddingTop: space.sm,
+  list: {
     paddingBottom: space.xl,
-    gap: space.lg,
+    flexGrow: 1,
   },
-  section: {
+  header: {
+    gap: space.sm,
+    marginBottom: space.md,
+  },
+  actions: {
+    paddingHorizontal: space.md,
     gap: space.sm,
   },
-  sectionTitle: {
-    ...typography.h2,
-    color: colors.negro,
-  },
-  rowBetween: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-  },
-  rowWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.sm,
-  },
-  name: {
-    ...typography.h2,
-    color: colors.negro,
-  },
-  caption: {
+  error: {
     ...typography.caption,
-    color: colors.gris4,
+    color: colors.rojo,
+    paddingHorizontal: space.md,
   },
-  sheetText: {
-    ...typography.body,
-    color: colors.gris5,
+  itemWrap: {
+    paddingHorizontal: space.md,
+  },
+  separator: {
+    height: space.md,
+  },
+  guest: {
+    paddingHorizontal: space.md,
   },
 });

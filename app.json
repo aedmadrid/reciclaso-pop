@@ -1,26 +1,23 @@
 {
   "expo": {
-    "name": "AEDM",
-    "slug": "aedm-template-expo",
+    "name": "ReciclASO POP",
+    "slug": "reciclaso-pop",
     "version": "1.0.0",
-    "orientation": "portrait",
-    "scheme": "aedm",
+    "scheme": "reciclaso",
     "userInterfaceStyle": "light",
     "backgroundColor": "#fdfdfd",
-    "android": {
-      "package": "es.aedm.template",
-      "predictiveBackGestureEnabled": false
-    },
-    "ios": {
-      "bundleIdentifier": "es.aedm.template",
-      "supportsTablet": true
-    },
     "plugins": [
-      "expo-router",
-      "expo-secure-store"
+      "expo-router"
     ],
     "extra": {
-      "verificasoUrl": "https://verificaso.aedm.org.es"
+      "verificasoUrl": "https://verificaso.aedm.org.es",
+      "router": {
+        "unstable_useServerRendering": true
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "server"
     }
   }
 }

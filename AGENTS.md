@@ -242,3 +242,40 @@ ficheros con sus tamaños reales:
 `scripts/expose-export-fonts.mjs` comprueba además que los hashes MD5 de los
 TTF originales existen dentro de `dist/assets/` y deja otra copia con nombre
 legible. Los assets reales que carga `useFonts` siguen siendo los del bundle.
+
+---
+
+## v2 — Web dinámica (SSR) y OAuth de VerificASO
+
+Esta app ya **no** se compila a nativo: no hay APK, iOS, EAS ni
+`npx expo prebuild`. El producto es una web dinámica, también dentro del
+webview de ASO.app.
+
+- **Un solo servidor**: `server/src/server.ts` (Fastify) sirve `/api/*`,
+  `/media/*`, `/auth/*` y, para el resto, el handler SSR de Expo Router
+  (`expo-server/adapter/http`) sobre `dist/server`, con `reply.hijack()` y
+  `req.raw`/`reply.raw`. Los assets salen de `dist/client`.
+- **Build**: `npx expo export --platform web` con
+  `app.json > expo.web.output = "server"` y
+  `extra.router.unstable_useServerRendering = true`. Produce `dist/client`,
+  `dist/server` y `dist/assets`. El HTML se renderiza en cada petición; no hay
+  página prerenderizada.
+- **Sesión**: OAuth de VerificASO con authorization code + PKCE S256
+  (`client_id=reciclaso`). `GET /auth/login` guarda `state` + `code_verifier`
+  en la cookie temporal `rso_oauth`; `GET /auth/callback` canjea el código en
+  el servidor, lee `/api/oauth/userinfo`, hace upsert en `people` y crea la
+  sesión opaca `rso_session` (HttpOnly, SameSite=Lax, Secure en https).
+  `GET /auth/logout` borra sesión y cookie. El `access_token` no toca el JS.
+- **SSR con sesión**: Fastify resuelve la cookie antes de renderizar y deja el
+  perfil en la cabecera interna `x-rso-session`; `src/app/+html.tsx` la copia a
+  `window.__RSO_SESSION__` para hidratar sin parpadeos. `src/lib/ssrSession.ts`
+  y `src/lib/appMode.ts` leen esa primera sesión; después
+  `src/store/session.ts` refresca con `GET /api/me`.
+- **Puente de ASO.app**: `GET /?app=1&app_token=…` valida el token contra
+  VerificASO, crea la sesión y redirige a `/?app=1`. La API sigue aceptando
+  `Authorization: Bearer <token opaco>`.
+- **Comandos**: `npx tsc --noEmit` (raíz), `cd server && npx tsc --noEmit`,
+  `npx expo export --platform web`, y
+  `cd server && DATABASE_URL=… bun test`. Para arrancar en local:
+  `bun run dev` (o `node server/dist/server.js` desde la raíz con
+  `WEB_DIST="$PWD/dist"`).

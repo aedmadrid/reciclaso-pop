@@ -1,94 +1,229 @@
-# SPEC — Plantilla base Expo de la AEDM
+# SPEC — ReciclASO POP
 
-Objetivo: plantilla reutilizable de app nativa (Expo + expo-router) con el sistema de diseño de
-la AEDM, login con **VerificASO** y apertura de las webs de la casa en webview con `?app=1` y la
-sesión ya inyectada. Base para futuras apps de la asociación.
+Mini app de la AEDM: **feed de materiales** que la gente regala (una tabla de madera que te sobra,
+un bote de barniz a medias…). Prueba de concepto desplegada en el VPS con Coolify y abierta dentro
+de **ASO.app**, en su webview, con la sesión de VerificASO.
 
-Repo: este directorio (`aedm-template-expo`). Expo SDK 57, React Native, TypeScript.
+> El contrato de la plantilla original (sistema de diseño, login nativo, webviews) está en
+> `SPEC-plantilla-expo.md` y `AGENTS.md`. Este documento manda para el producto.
 
 ---
 
-## 1. Sistema de diseño (obligatorio, copiado de la app ASO y aedm.org.es)
+## 1. Alcance de la prueba de concepto
 
-Fuentes ya copiadas en `assets/fonts/` (NO las muevas ni las renombres):
+Dentro:
 
-- `StickNoBills-VariableFont_wght.ttf` → familia **`TitleFont`**, **fuente variable**: peso
-  **200 en pantallas grandes** (tablet/web/PC) y **300 en teléfono** (`width < 600`), igual que
-  `~/Git/EditorDeHorarios`. Nunca 400 ni negritas sintéticas en el display.
-- `SchibstedGrotesk-VariableFont_wght.ttf` → familia **`MainFont`**.
+- feed público de materiales con **título, descripción y hasta 3 fotos**;
+- publicar sin salir de la app, **solo con sesión de VerificASO**;
+- **karma**: +1 por regalar material, −1 por recibirlo, arranque en **5**; puede quedar negativo;
+- el autor marca un item como **regalado** (elige receptor → se transfiere el karma) o lo **borra**;
+- perfil propio y perfil público (karma + materiales publicados).
 
-Se cargan con `expo-font` en `src/app/_layout.tsx` (`useFonts`) y no se renderiza hasta tenerlas.
+Fuera (documentado, no se implementa aún):
 
-Colores (idénticos a la web, en `src/theme/tokens.ts`):
+- opciones de contacto (chat, email, teléfono): **no existen**. El diseño deja hueco para ellas;
+- notificaciones push, moderación, reportes, búsqueda avanzada, edición de items;
+- karma en el perfil de VerificASO: fase aparte (`aso-portal` + Supabase);
+- app nativa publicada: por ahora se consume como **build web** dentro del webview de ASO.app.
+
+## 2. Reglas de visibilidad (no negociables)
+
+| | Anónimo (sin sesión) | Con sesión |
+|---|---|---|
+| Ver el catálogo (items + fotos) | sí | sí |
+| Ver `@usuario`, nombre ni foto de quien publica | **no** | sí |
+| Ver opciones de contacto | no existen todavía | no existen todavía |
+| Publicar / regalar / borrar | no | solo el autor sobre sus items |
+
+- «Anónimo» es el estado real: el feed se puede leer sin cookie. Nunca se envía el `sub` ni el
+  `username` del autor en la respuesta del feed si no hay sesión: se resuelve **en el servidor**,
+  no ocultando en el cliente.
+- Publicar/regalar/borrar sin sesión → `401` con mensaje legible, y la UI muestra la tarjeta
+  «Entra con VerificASO» (nunca un formulario de login propio dentro del webview).
+
+## 3. Arquitectura
+
+**Web dinámica, solo web.** Nada de APK ni iOS: el repo no se compila a nativo ni usa EAS; la app
+vive en el navegador y, dentro de ASO.app, en su webview. El HTML se renderiza **en el servidor en
+cada petición** (Expo Router `web.output: "server"`, server rendering), no un export estático.
+
+Un solo dominio y un solo contenedor de aplicación: **Fastify** hace de servidor Node y encadena,
+en este orden, la API (`/api/*`), las fotos (`/media/*`), las rutas de OAuth (`/auth/*`) y el handler
+SSR de Expo Router para el resto. Así no hay CORS y la cookie de sesión es de primera parte.
 
 ```
-verde   #36e452    azul    #3cadff    lila  #bacefb    rojo  #fe3d46
-negro   #040406    blanco  #fdfdfd
-gris1   #f7f7f7    gris2   #e5e5e5    gris3 #afafaf
-gris4   #777777    gris5   #4b4b4b
+Coolify (VPS)  docker compose
+├── app      Node 22 + Fastify + SSR de Expo Router → /, /api/*, /media/*, /auth/*
+├── db       postgres:16                            → volumen pgdata
+└── volumen  fotos                                  → /data/photos (servido por la API)
 ```
 
-Escala de texto: título 40 (móvil) — el equivalente nativo exacto de la web es
-`fontFamily: "TitleFont", fontWeight: "300", fontSize: 40, lineHeight: 46`; `h2` 28; cuerpo 16;
-auxiliar 13. Esquinas rectas salvo pastillas. Fondo `blanco`, texto `negro`.
+- Migraciones SQL versionadas en `server/migrations/NNN_*.sql`, aplicadas al arranque de forma
+  idempotente (tabla `schema_migrations`).
+- El HTML de la app sale del servidor; `EXPO_PUBLIC_API_URL` = `/api` (mismo origen).
+- La build de producción es `npx expo export --platform web` con `web.output: "server"` (produce
+  cliente + bundle de servidor) y el `dist/` se copia a la imagen en el build de Docker. El `dist/`
+  de Expo no se commitea.
+- En local: `bun run dev` levanta el servidor en `http://localhost:3000` con el OAuth real.
 
-## 2. Componentes a entregar (`src/components/`)
+## 4. Sesión: OAuth de VerificASO (authorization code + PKCE) y puente del webview
 
-`Screen` (SafeArea + scroll), `PageTitle` (TitleFont 300, 40px, padding horizontal 16),
-`Button` (primario/secundario/fantasma, estados pressed/disabled/loading), `Card`, `Field`
-(label + TextInput + error), `Badge`, `EmptyState`, `Sheet` (Modal nativo, backdrop, handle),
-`Spinner`. Sin librerías de UI externas (`tamagui`, `gluestack`, etc. prohibidas).
+La sesión **no** se inventa aquí: ReciclASO POP es un **cliente OAuth de VerificASO**
+(`client_id = reciclaso`, cliente público, PKCE S256, scopes `identity profile.name`), como
+EdHorario. El intercambio de código se hace **en el servidor**; el `access_token` no toca el JS.
 
-Catálogo: pestaña **Inicio** del template muestra todos los componentes usados de verdad.
+Flujo en navegador (local y producción):
 
-## 3. Login con VerificASO
+1. `GET /auth/login` → genera `code_verifier` + `state` (se guardan en cookie httpOnly de corta
+   duración), `code_challenge = BASE64URL(SHA256(verifier))` y redirige a
+   `{VERIFICASO_URL}/oauth/authorize?response_type=code&client_id=reciclaso&redirect_uri=<PUBLIC_ORIGIN>/auth/callback&scope=identity%20profile.name&state=…&code_challenge=…&code_challenge_method=S256`.
+2. VerificASO devuelve `GET /auth/callback?code=…&state=…`; se valida el `state` (comparación en
+   tiempo constante) y se canjea el código con `POST {VERIFICASO_URL}/api/oauth/token`
+   (`grant_type=authorization_code`, `code`, `redirect_uri`, `client_id`, `code_verifier`).
+3. Con el `access_token`: `GET {VERIFICASO_URL}/api/oauth/userinfo` → `sub`, `username`,
+   `nombre`, `picture`. `upsert` en `people` (karma inicial 5 si es nuevo), sesión opaca propia,
+   cookie **`rso_session` HttpOnly, SameSite=Lax, Secure en https** y `302` a `/`.
+4. `GET /auth/logout` (y `POST /api/session/logout`) borran cookie y sesión.
 
-- `src/lib/verificaso.ts`: `login(email, password)` → `POST {PUBLIC_VERIFICASO_URL}/api/app/login`
-  devolviendo `{ token }`; `whoami(token)`; todas con `Authorization: Bearer`.
-- `src/store/session.ts`: token en `expo-secure-store` (nunca en AsyncStorage), `login/logout/restore`.
-- `src/app/entrar.tsx`: formulario email + contraseña, errores legibles, estados de carga.
-- Guard: si no hay sesión y la ruta lo requiere → redirige a `/entrar`; si la hay → tabs.
-- **Logout**: limpia token y cookies del webview.
+Dentro del webview de ASO.app (Google bloquea los logins en webview) se mantiene el **puente** del
+ecosistema: `GET /?app=1&app_token=<access_token>` valida el token contra
+`{VERIFICASO_URL}/api/oauth/userinfo`, crea la misma sesión y redirige a `/?app=1` para que el token
+no se quede en la URL. Si el token no vale, la app sigue en anónimo.
 
-La variable se lee de `process.env.EXPO_PUBLIC_VERIFICASO_URL`
-(`https://verificaso.aedm.org.es` por defecto) y se documenta en `.env.example` y `app.json`.
+La API también acepta `Authorization: Bearer <token opaco>` para pruebas desde terminal.
 
-## 4. Apertura de webs de la casa (webview con `?app=1`)
+`?app=1` en la UI: sin cabecera propia de web, sin footer, `safe-area-inset` y sin ningún chrome de
+web; el título de página usa `PageTitle` (TitleFont 300, 40/46 en móvil).
 
-Regla de oro: **las webs que son de la AEDM se abren dentro de la app, con `?app=1`, y sin pedir
-login otra vez**.
+## 5. Modelo de datos (Postgres)
 
-- `src/lib/appUrl.ts` → `toAppUrl(url)`: añade `app=1` a cualquier URL `*.aedm.org.es`
-  (sin duplicar el parámetro, respetando query y hash).
-- `src/lib/sessionUrl.ts` → `sessionUrl(rawUrl, token)` con el mismo contrato que la app ASO:
-  - **VerificASO**: `/app/enter?token=<t>&next=<ruta>` (deja cookie y entra directo).
-  - **VotaSO**: `?app=1&app_token=<t>`.
-  - **Resto AEDM**: `?app=1`.
-  - Dominios ajenos: navegador del sistema (`Linking.openURL`), nunca webview.
-- `src/components/AedmWebView.tsx`: webview con `sharedCookiesEnabled`, `thirdPartyCookiesEnabled`,
-  barra superior con título del sitio y botón cerrar, y recarga si el `onError` es de red.
-- Pestaña **Webs** del template: lista de ejemplo (VotaSO, Centro de Asociados, Notas VerificASO)
-  que abre cada una por `sessionUrl(...)`.
+```sql
+people (
+  sub            text primary key,          -- sub de VerificASO
+  username       text,                      -- sin @, null si no tiene
+  display_name   text,
+  avatar_url     text,                      -- picture de VerificASO (?format=png)
+  karma_initial  int not null default 5,
+  karma_given    int not null default 0,    -- suma de +1 por regalar
+  karma_received int not null default 0,    -- suma de −1 por recibir
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  unique (lower(username))
+);
 
-## 5. Reglas que heredarán las apps hechas con esta plantilla
+items (
+  id          uuid primary key default gen_random_uuid(),
+  author_sub  text not null references people(sub),
+  title       text not null check (char_length(title) between 3 and 80),
+  description text not null check (char_length(description) between 3 and 600),
+  status      text not null default 'disponible' check (status in ('disponible','regalado','borrado')),
+  receiver_sub text references people(sub),
+  gifted_at   timestamptz,
+  deleted_at  timestamptz,
+  created_at  timestamptz not null default now()
+);
 
-- **VotaSO en modo app**: sus botones de administración y de cerrar sesión no se muestran
-  (eso se resuelve en la web con `?app=1`; la app no tiene que hacer nada más).
-- Ningún formulario de login dentro del webview: si falta token, se pide en la pantalla nativa
-  `/entrar` y luego se reintenta la URL.
+item_photos (
+  id       uuid primary key default gen_random_uuid(),
+  item_id  uuid not null references items(id) on delete cascade,
+  position smallint not null check (position between 1 and 3),
+  file     text not null,                   -- nombre en el volumen
+  bytes    int not null,
+  width    int not null, height int not null,
+  unique (item_id, position)
+);
 
-## 6. Criterio de cierre (no vale "creo que funciona")
+karma_events (
+  id           uuid primary key default gen_random_uuid(),
+  item_id      uuid not null unique references items(id),   -- 1 evento por item
+  giver_sub    text not null references people(sub),
+  receiver_sub text not null references people(sub),
+  created_at   timestamptz not null default now(),
+  check (giver_sub <> receiver_sub)
+);
 
-1. `bun install` en verde.
-2. `npx tsc --noEmit` sin errores; pega la salida real.
-3. `npx expo export --platform android` termina en verde (es el build real de JS/Hermes).
-4. `npx expo-doctor` sin problemas críticos.
-5. Demuestra que las fuentes están empaquetadas: tras el export, `find dist -name "*.ttf"` debe
-   listar los dos ficheros con sus tamaños (277088 y 177392 bytes).
-6. Comprueba en el código que los tres casos de `sessionUrl` están cubiertos y escribe un test
-   de Node (`node --test`) para `toAppUrl` y `sessionUrl` (no duplica `app=1`, no toca dominios
-   ajenos, escapa el token).
-7. `AGENTS.md` con la estructura, cómo se añade una pantalla nueva y cómo se cambia de app.
+sessions (
+  token_hash text primary key,               -- sha256 del token opaco
+  sub        text not null references people(sub),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+```
 
-No instales ni compiles módulos nativos personalizados: si algo necesita código nativo, dilo y
-para; el build real de Android lo hago yo con Android Studio.
+Karma total **siempre se calcula**: `karma_initial + karma_given - karma_received`. Las columnas
+`karma_*` son contadores desnormalizados que solo escribe la transacción de regalo; la fuente de
+verdad auditable es `karma_events`. Un item solo puede regalarse **una vez** (`unique(item_id)`),
+así que un doble clic o un reintento no mueve el karma dos veces.
+
+## 6. API (todas JSON salvo fotos)
+
+Públicas:
+
+- `GET /api/feed?cursor=<created_at,id>&limit=20`
+  → `{ items: [{ id, title, description, status, created_at, photos: [{ id, w, h }], author: null | { username, display_name, avatar_url } }], nextCursor }`
+  `author` es **`null` sin sesión**. Sin items `borrado`. `regalado` sí aparece, con su badge.
+- `GET /api/items/:id` → mismo shape + `author` según sesión.
+- `GET /media/:photoId` → bytes WebP, `Cache-Control: public, max-age=31536000, immutable`.
+- `GET /api/people/:username` → `{ username, karma: { initial, given, received, total }, items: [...], isMe }`
+  Sin sesión: solo `username` + karma + items (los materiales son públicos) y **sin** avatar.
+
+Con sesión (cookie o Bearer):
+
+- `GET /api/me` → `{ sub, username, display_name, avatar_url, karma: { initial, given, received, total }, items: [...], myItems: [...] }`
+- `POST /api/items` — `multipart/form-data`: `title`, `description`, `photos` (1–3 archivos)
+  → `201 { item }`. Valida: título 3–80, descripción 3–600, 1–3 fotos, cada una ≤ 8 MB de entrada.
+  Reencoda **siempre** en servidor con `sharp` a WebP (lado mayor ≤ 1600 px, calidad hasta que
+  pese ≤ 150 KB, mínimo 40), quita EXIF y calcula `width`/`height` reales.
+- `POST /api/items/:id/gift` — `{ receiver: "@usuario" | "<sub>" }` → `200 { item, karma }`.
+  Solo el autor; solo si `status = 'disponible'`; el receptor debe existir en `people`
+  (si no existe → `404 receptor_desconocido`). Efecto: `status='regalado'`, `giver +1`,
+  `receiver −1`, fila en `karma_events`, todo en **una transacción**.
+- `POST /api/items/:id/delete` → `200 { item }`. Solo el autor. Soft delete (`status='borrado'`).
+  Un item regalado **no** se puede borrar (el karma ya se movió) → `409 ya_regalado`.
+- `POST /api/session/logout` → `204`, borra cookie y sesión.
+
+Errores: `{ error: "<codigo_snake>", message: "<texto legible en español>" }` y códigos HTTP
+honestos (401 / 403 / 404 / 409 / 413 / 422 / 429). Nunca un 500 mudo: se registra el error real.
+
+Rótulos de la UI para el karma: `«N karma por regalar material»`, `«−M karma por recibir material»`,
+`«total: K karma»`.
+
+## 7. Pantallas
+
+Tab inferior de 3: **Feed · Publicar · Perfil** (componentes del design system AEDM; esquinas
+rectas, `blanco #fdfdfd`, `negro #040406`, verde `#36e452` para la acción principal).
+
+1. **Feed** — lista de tarjetas: primera foto (o hueco gris con `EmptyState` si no hay), título,
+   descripción corta y estado. Si hay sesión, `@usuario` + avatar pequeño del autor. Pull-to-refresh
+   y scroll infinito con `nextCursor`. CTA «Publicar algo» arriba.
+2. **Item** — ficha con las 3 fotos en carrusel, descripción completa, autor (solo con sesión) y,
+   si eres el autor y está disponible, los botones **Regalar** y **Borrar**.
+3. **Publicar** — título, descripción, hasta 3 fotos (input de cámara/fichero; se recomprimen en el
+   cliente a WebP antes de subir), botón Publicar con estados loading/error. Sin sesión: tarjeta
+   «Entra con VerificASO desde ASO.app».
+4. **Perfil** — `@usuario`, bloque de karma con las tres líneas y **lista de mis materiales** con
+   acciones Regalar/Borrar. «Cerrar sesión» solo en web (`?app=1` lo oculta).
+
+Regalar abre una hoja (`Sheet`) con un campo de búsqueda por `@usuario` y confirmación explícita:
+«Vas a dar este material a @x: tú +1 karma, @x −1 karma. No se puede deshacer.»
+
+## 8. Despliegue
+
+- `docker-compose.yml` + `Dockerfile` en el repo, pensados para Coolify (un servicio `app`, uno
+  `db`, volumen de fotos montado en `/data/photos`).
+- Variables: `DATABASE_URL`, `VERIFICASO_URL`, `PUBLIC_ORIGIN`, `PHOTOS_DIR`, `SESSION_TTL_DAYS`,
+  `NODE_ENV`, `PORT`.
+- Healthcheck `GET /api/health` → `{ ok: true, db: true, version }`.
+- Dominio previsto: `reciclaso.aedm.org.es` (se confirma antes de tocar DNS).
+
+## 9. Criterios de cierre (verificables, sin fe ciega)
+
+1. `cd server && bun run typecheck` (o `npx tsc --noEmit`) sin errores.
+2. `bun test` en `server/`: como mínimo — karma inicial 5, regalo +1/−1 una sola vez, autoregalo
+   rechazado, borrar item regalado rechazado, feed anónimo sin `author`, límites de fotos.
+3. Levantado en local contra un Postgres de verdad (podman): publicar con 3 fotos devuelve `201`,
+   las fotos se sirven desde `/media/:id` con su tamaño real y ≤ 150 KB, y el karma del perfil
+   cuadra con `karma_events`.
+4. `npx tsc --noEmit` y `npx expo export --platform web` en verde, y la app servida se ve a 390 px
+   sin chrome de web con `?app=1` (captura).
+5. `docker build` de la imagen pasa (verificado en local antes de Coolify).
