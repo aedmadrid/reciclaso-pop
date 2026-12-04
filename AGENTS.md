@@ -1,3 +1,5 @@
+> **Ubicación y convenciones comunes:** este repo vive en `~/Git/asoesd/ReciclASO POP`. Antes de tocar autenticación, lee la wiki: `~/Git/asoesd/wiki/` (`ARQUITECTURA.md`, `SSO.md`, `SEGURIDAD.md`).
+
 # AGENTS.md — Plantilla base Expo de la AEDM
 
 Plantilla reutilizable para apps nativas de la asociación: **Expo SDK 57 +
@@ -313,7 +315,7 @@ sin contadores.
 
 ### Qué no tocar
 
-- No toques `~/Git/aso-portal` ni ningún otro repo: los cambios de VerificASO
+- No toques `~/Git/asoesd/aso-portal` ni ningún otro repo: los cambios de VerificASO
   llegan como SQL en `docs/` y los aplica Lucas.
 - No reintroduzcas cookies de sesión, `/auth/*` de servidor, `sessions`,
   `people`, `SESSION_TTL_DAYS` ni `OAUTH_CLIENT_SECRET`: el cliente es público

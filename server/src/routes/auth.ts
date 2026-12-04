@@ -34,9 +34,29 @@ function redirectUri(config: { publicOrigin: string }): string {
   return `${config.publicOrigin.replace(/\/+$/, "")}/auth/callback`;
 }
 
-/** Escapa un token JWT para incrustarlo en un literal JS entre comillas. */
+/**
+ * Escapa un valor para incrustarlo en un literal JS entre comillas.
+ * `JSON.stringify` no basta: `</script>` cierra la etiqueta aunque esté dentro
+ * de una cadena. Se escapan `<`, `>`, `&` y los separadores U+2028/2029.
+ */
 function jsString(value: string): string {
-  return JSON.stringify(value);
+  return JSON.stringify(value)
+    .replace(/</g, "\u003c")
+    .replace(/>/g, "\u003e")
+    .replace(/&/g, "\u0026")
+    .replace(new RegExp("[\u2028\u2029]", "g"), (ch) =>
+      ch.charCodeAt(0) === 0x2028 ? "\u2028" : "\u2029",
+    );
+}
+
+/** Escapa texto para HTML (nombre visible del perfil). */
+function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 export async function registerAuthRoutes(
@@ -192,7 +212,7 @@ export async function registerAuthRoutes(
         `<meta name="viewport" content="width=device-width, initial-scale=1">` +
         `<title>Entrando en ReciclASO POP…</title></head><body>` +
         `<main style="max-width:34rem;margin:0 auto;padding:3rem 1.25rem;font-family:system-ui,sans-serif">` +
-        `<p>Entrada correcta${profileName ? `, ${profileName}` : ""}. Abriendo el feed…</p>` +
+        `<p>Entrada correcta${profileName ? `, ${escapeHtml(profileName)}` : ""}. Abriendo el feed…</p>` +
         `</main><script>` +
         `try{localStorage.setItem("rso_token",${jsString(accessToken)});}catch(e){}` +
         `location.replace(${jsString(next)});` +

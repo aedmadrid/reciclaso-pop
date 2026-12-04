@@ -14,7 +14,7 @@ Fuentes ya copiadas en `assets/fonts/` (NO las muevas ni las renombres):
 
 - `StickNoBills-VariableFont_wght.ttf` → familia **`TitleFont`**, **fuente variable**: peso
   **200 en pantallas grandes** (tablet/web/PC) y **300 en teléfono** (`width < 600`), igual que
-  `~/Git/EditorDeHorarios`. Nunca 400 ni negritas sintéticas en el display.
+  `~/Git/asoesd/EditorDeHorarios`. Nunca 400 ni negritas sintéticas en el display.
 - `SchibstedGrotesk-VariableFont_wght.ttf` → familia **`MainFont`**.
 
 Se cargan con `expo-font` en `src/app/_layout.tsx` (`useFonts`) y no se renderiza hasta tenerlas.
