@@ -24,6 +24,7 @@ import {
   reportItem,
   retireItem,
 } from "../../lib/api";
+import { isAppMode } from "../../lib/appMode";
 import { confirmAction } from "../../lib/confirm";
 import { useDesktop } from "../../lib/responsive";
 import { relativeTime } from "../../lib/time";
@@ -462,8 +463,13 @@ export default function ItemScreen() {
   return (
     <Screen>
       <View style={m.page}>
-        <View style={d.topRow}>
-          {backButton}
+        <View
+          style={[
+            d.topRow,
+            isAppMode() && { justifyContent: "flex-end" },
+          ]}
+        >
+          {isAppMode() ? null : backButton}
           {item ? (
             <ShareButton
               iconOnly

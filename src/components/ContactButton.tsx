@@ -1,4 +1,3 @@
-import { createElement } from "react";
 import {
   Linking,
   Platform,
@@ -48,52 +47,42 @@ export function ContactButton({
   const primary = tone === "primary";
 
   if (Platform.OS === "web" && appMode) {
-    const anchorStyle: Record<string, unknown> = {
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      minHeight: compact ? 40 : 48,
-      paddingLeft: compact ? 14 : 20,
-      paddingRight: compact ? 14 : 20,
-      paddingTop: compact ? 8 : 12,
-      paddingBottom: compact ? 8 : 12,
-      borderRadius: 999,
-      textDecoration: "none",
-      backgroundColor: primary ? colors.verde : "transparent",
-      borderWidth: primary ? 0 : 1,
-      borderStyle: "solid",
-      borderColor: colors.negro,
-      boxSizing: "border-box",
-    };
-
-    return createElement(
-      "a",
-      {
-        href: uri,
-        "aria-label": `${label} a @${username} en ASO.app`,
-        style: anchorStyle,
-      },
-      createElement(MaterialIcons, {
-        color: colors.negro,
-        name: "chat-bubble-outline",
-        size: compact ? 18 : 20,
-        key: "icon",
-      }),
-      createElement(
-        Text,
-        {
-          key: "label",
-          style: [
-            styles.label,
-            { color: colors.negro },
-            compact && styles.labelCompact,
-            { textDecorationLine: "none" },
-          ],
-        },
-        label,
-      ),
+    return (
+      <Pressable
+        accessibilityLabel={`${label} a @${username} en ASO.app`}
+        accessibilityRole="button"
+        onPress={() => {
+          if (typeof window === "undefined") return;
+          const rn = (
+            window as unknown as {
+              ReactNativeWebView?: { postMessage?: (data: string) => void };
+            }
+          ).ReactNativeWebView;
+          if (rn?.postMessage) {
+            rn.postMessage(JSON.stringify({ type: "link", url: uri }));
+            return;
+          }
+          window.location.href = uri;
+        }}
+        style={({ pressed }) => [
+          styles.fallback,
+          primary ? styles.primary : styles.outline,
+          compact && styles.fallbackCompact,
+          pressed && styles.pressed,
+          style,
+        ]}
+      >
+        <View style={styles.row}>
+          <MaterialIcons
+            color={colors.negro}
+            name="chat-bubble-outline"
+            size={compact ? 18 : 20}
+          />
+          <Text style={[styles.label, compact && styles.labelCompact]}>
+            {label}
+          </Text>
+        </View>
+      </Pressable>
     );
   }
 
