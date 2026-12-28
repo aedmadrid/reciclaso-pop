@@ -19,6 +19,29 @@ import { colors, space, typography } from "../theme/tokens";
 
 type Source = "camera" | "library";
 
+type EditablePhoto =
+  | { kind: "existing"; id: string; uri: string }
+  | { kind: "new"; prepared: PreparedPhoto };
+
+async function photoToFile(photo: EditablePhoto, index: number): Promise<File> {
+  if (photo.kind === "new" && photo.prepared.file) {
+    return photo.prepared.file;
+  }
+  const uri = photo.kind === "existing" ? photo.uri : photo.prepared.uri;
+  const response = await fetch(uri);
+  if (!response.ok) {
+    throw new Error("No se pudo leer una de las fotos actuales.");
+  }
+  const blob = await response.blob();
+  const type = blob.type || "image/webp";
+  const ext = type.includes("png")
+    ? "png"
+    : type.includes("jpeg") || type.includes("jpg")
+      ? "jpg"
+      : "webp";
+  return new File([blob], `foto-${index + 1}.${ext}`, { type });
+}
+
 interface NativePhotoPayload {
   name?: string;
   type?: string;
@@ -183,7 +206,7 @@ export function PublishForm({
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
+  const [photos, setPhotos] = useState<EditablePhoto[]>([]);
 
   const [titleError, setTitleError] = useState<string | null>(null);
   const [descriptionError, setDescriptionError] = useState<string | null>(
@@ -195,7 +218,7 @@ export function PublishForm({
   const [picking, setPicking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const photosRef = useRef<PreparedPhoto[]>([]);
+  const photosRef = useRef<EditablePhoto[]>([]);
   useEffect(() => {
     photosRef.current = photos;
   }, [photos]);
@@ -205,14 +228,24 @@ export function PublishForm({
     if (!editItem) return;
     setTitle(editItem.title);
     setDescription(editItem.description);
+    setPhotos(
+      (editItem.photos ?? []).map((photo) => ({
+        kind: "existing",
+        id: photo.id,
+        uri: mediaUrl(photo.id),
+      })),
+    );
     setTitleError(null);
     setDescriptionError(null);
+    setPhotosError(null);
     setError(null);
   }, [editItem]);
 
   useEffect(
     () => () => {
-      photosRef.current.forEach(releasePreparedPhoto);
+      for (const photo of photosRef.current) {
+        if (photo.kind === "new") releasePreparedPhoto(photo.prepared);
+      }
     },
     [],
   );
@@ -234,7 +267,11 @@ export function PublishForm({
         if (files.length === 0) return;
 
         const prepared = await prepareFiles(files);
-        setPhotos((previous) => [...previous, ...prepared].slice(0, 4));
+        const next: EditablePhoto[] = prepared.map((item) => ({
+          kind: "new",
+          prepared: item,
+        }));
+        setPhotos((previous) => [...previous, ...next].slice(0, 4));
       } catch (pickError) {
         setError(messageForError(pickError));
       } finally {
@@ -247,7 +284,7 @@ export function PublishForm({
   const removePhoto = useCallback(
     (index: number) => {
       const photo = photos[index];
-      if (photo) releasePreparedPhoto(photo);
+      if (photo?.kind === "new") releasePreparedPhoto(photo.prepared);
       setPhotos((previous) => previous.filter((_, i) => i !== index));
       setPhotosError(null);
     },
@@ -255,7 +292,9 @@ export function PublishForm({
   );
 
   const resetForm = useCallback(() => {
-    photos.forEach(releasePreparedPhoto);
+    for (const photo of photos) {
+      if (photo.kind === "new") releasePreparedPhoto(photo.prepared);
+    }
     setPhotos([]);
     setTitle("");
     setDescription("");
@@ -287,13 +326,7 @@ export function PublishForm({
       setDescriptionError(null);
     }
 
-    const newPhotos = photos.filter((p) => Boolean(p.file));
-    const photosChanged = editing && newPhotos.length > 0;
-
-    if (!editing && (photos.length < 1 || photos.length > 4)) {
-      setPhotosError("Añade entre 1 y 4 fotos.");
-      valid = false;
-    } else if (editing && photosChanged && (newPhotos.length < 1 || newPhotos.length > 4)) {
+    if (photos.length < 1 || photos.length > 4) {
       setPhotosError("Añade entre 1 y 4 fotos.");
       valid = false;
     } else {
@@ -307,21 +340,47 @@ export function PublishForm({
     try {
       let itemId: string;
       if (editItem) {
+        const originalIds = (editItem.photos ?? []).map((p) => p.id);
+        const currentExistingIds = photos
+          .filter(
+            (p): p is { kind: "existing"; id: string; uri: string } =>
+              p.kind === "existing",
+          )
+          .map((p) => p.id);
+        const hasNewPhotos = photos.some((p) => p.kind === "new");
+        const photosChanged =
+          hasNewPhotos ||
+          currentExistingIds.length !== originalIds.length ||
+          currentExistingIds.some((id, i) => id !== originalIds[i]);
+
+        const updatedPhotos = photosChanged
+          ? await Promise.all(photos.map((p, index) => photoToFile(p, index)))
+          : null;
+
         const item = await updateItem(editItem.id, {
           title: cleanTitle,
           description: cleanDescription,
-          photos: photosChanged ? newPhotos.map((p) => p.file as File) : null,
+          photos: updatedPhotos,
         });
         itemId = item.id;
       } else {
         const item = await createItem({
           title: cleanTitle,
           description: cleanDescription,
-          photos: photos.map((photo) =>
-            photo.file
-              ? photo.file
-              : { uri: photo.uri, name: photo.name, type: photo.type },
-          ),
+          photos: photos
+            .filter(
+              (p): p is { kind: "new"; prepared: PreparedPhoto } =>
+                p.kind === "new",
+            )
+            .map(({ prepared }) =>
+              prepared.file
+                ? prepared.file
+                : {
+                    uri: prepared.uri,
+                    name: prepared.name,
+                    type: prepared.type,
+                  },
+            ),
         });
         itemId = item.id;
         resetForm();
@@ -397,35 +456,31 @@ export function PublishForm({
       <Card title="Fotos">
         <Text style={styles.note}>
           {editing
-            ? "Si eliges fotos nuevas, reemplazarán a las actuales (1-4)."
+            ? "Puedes quitar fotos actuales o añadir nuevas (1-4)."
             : "Hasta 4 fotos."}
         </Text>
-
-        {editing && photos.length === 0 && editItem?.photos?.length ? (
-          <View style={styles.photoRow}>
-            {editItem.photos.map((photo, index) => (
-              <View key={photo.id} style={styles.photoSlot}>
-                <Image
-                  accessibilityIgnoresInvertColors
-                  accessibilityLabel={`Foto ${index + 1}`}
-                  resizeMode="cover"
-                  source={{ uri: mediaUrl(photo.id) }}
-                  style={styles.photo}
-                />
-              </View>
-            ))}
-          </View>
-        ) : null}
 
         {photos.length > 0 ? (
           <View style={styles.photoRow}>
             {photos.map((photo, index) => (
-              <View key={photo.uri} style={styles.photoSlot}>
+              <View
+                key={
+                  photo.kind === "existing"
+                    ? `existing-${photo.id}`
+                    : photo.prepared.uri
+                }
+                style={styles.photoSlot}
+              >
                 <Image
                   accessibilityIgnoresInvertColors
                   accessibilityLabel={`Foto ${index + 1}`}
                   resizeMode="cover"
-                  source={{ uri: photo.uri }}
+                  source={{
+                    uri:
+                      photo.kind === "existing"
+                        ? photo.uri
+                        : photo.prepared.uri,
+                  }}
                   style={styles.photo}
                 />
                 <Pressable

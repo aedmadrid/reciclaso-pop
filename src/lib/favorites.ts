@@ -19,10 +19,26 @@ function readStorage(): string[] {
   }
 }
 
+function notifyNative() {
+  if (typeof window === "undefined") return;
+  const rn = (
+    window as unknown as {
+      ReactNativeWebView?: { postMessage?: (data: string) => void };
+    }
+  ).ReactNativeWebView;
+  if (!rn?.postMessage) return;
+  try {
+    rn.postMessage(JSON.stringify({ type: "reciclaso-favorites", ids }));
+  } catch {
+    /* noop */
+  }
+}
+
 function ensureLoaded() {
   if (loaded) return;
   loaded = true;
   ids = readStorage();
+  notifyNative();
 }
 
 function persist() {
@@ -56,6 +72,7 @@ export function toggleFavorite(itemId: string): void {
     ? ids.filter((id) => id !== itemId)
     : [...ids, itemId];
   persist();
+  notifyNative();
   emit();
 }
 

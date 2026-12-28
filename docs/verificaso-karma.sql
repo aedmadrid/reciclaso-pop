@@ -231,12 +231,13 @@ as $f$
     '[]'::jsonb
   )
   from (
-    select p.username, k.given, k.received
-      from public.reciclaso_karma k
-      join public.profiles p on p.id = k.user_id
+    select p.username, coalesce(k.given, 0) as given, coalesce(k.received, 0) as received
+      from public.profiles p
+      left join public.reciclaso_karma k on k.user_id = p.id
      where p.username is not null and btrim(p.username) <> ''
-       and (k.given > 0 or k.received > 0)
-     order by (5 + k.given - k.received) desc, k.given desc, p.username asc
+     order by (5 + coalesce(k.given, 0) - coalesce(k.received, 0)) desc,
+              coalesce(k.given, 0) desc,
+              p.username asc
      limit greatest(1, least(coalesce(p_limit, 20), 100))
   ) t;
 $f$;

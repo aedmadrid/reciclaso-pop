@@ -56,7 +56,10 @@ export default function PublicarScreen() {
   }, [router]);
 
   const heading = editId
-    ? { subtitle: "Cambia el título o la descripción.", title: "Editar reciclaje" }
+    ? {
+        subtitle: "Cambia el título, la descripción o las fotos.",
+        title: "Editar reciclaje",
+      }
     : {
         subtitle: "Cuenta qué reciclaje publicas.",
         title: "Publicar reciclaje",

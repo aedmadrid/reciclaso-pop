@@ -321,14 +321,6 @@ export default function ItemScreen() {
                 isMine={isMine}
                 onEdit={() => router.push(`/publicar?edit=${encodeURIComponent(item.id)}` as never)}
               />
-
-              <View style={d.descriptionBlock}>
-                <Text style={d.sectionTitle}>Descripción</Text>
-                <Text style={d.description}>{item.description}</Text>
-                <Text style={d.published}>
-                  Publicado {relativeTime(item.created_at)}
-                </Text>
-              </View>
             </View>
 
             <View style={d.right}>
@@ -493,6 +485,14 @@ export default function ItemScreen() {
                     </Text>
                   </View>
                 </View>
+              </View>
+
+              <View style={d.descriptionBlock}>
+                <Text style={d.sectionTitle}>Descripción</Text>
+                <Text style={d.description}>{item.description}</Text>
+                <Text style={d.published}>
+                  Publicado {relativeTime(item.created_at)}
+                </Text>
               </View>
             </View>
           </View>
