@@ -806,7 +806,7 @@ const d = StyleSheet.create({
     minWidth: 0,
   },
   right: {
-    width: 340,
+    width: 374,
     gap: 14,
   },
   chipsRow: {
