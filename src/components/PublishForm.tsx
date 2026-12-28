@@ -225,7 +225,7 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
 
   return (
     <View style={[styles.body, flush && styles.bodyFlush]}>
-      <Card title="Material">
+      <Card title="Reciclaje">
         <Field
           editable={!submitting}
           error={titleError}

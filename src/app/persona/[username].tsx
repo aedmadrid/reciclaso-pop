@@ -119,12 +119,12 @@ export default function PersonaScreen() {
 
             <View style={d.main}>
               <View style={d.sectionHeader}>
-                <Text style={d.sectionTitle}>Materiales publicados</Text>
+                <Text style={d.sectionTitle}>Reciclajes publicados</Text>
                 <Badge label={`${person.items.length}`} tone="neutro" />
               </View>
               {person.items.length === 0 ? (
                 <EmptyState
-                  description="Cuando publique material aparecerá aquí."
+                  description="Cuando publique un reciclaje aparecerá aquí."
                   title="Todavía no ha publicado nada"
                 />
               ) : (
@@ -200,13 +200,13 @@ export default function PersonaScreen() {
             <KarmaBlock karma={person.karma} style={d.card} />
 
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Materiales publicados</Text>
+              <Text style={styles.sectionTitle}>Reciclajes publicados</Text>
               <Badge label={`${person.items.length}`} tone="neutro" />
             </View>
 
             {person.items.length === 0 ? (
               <EmptyState
-                description="Cuando publique material aparecerá aquí."
+                description="Cuando publique un reciclaje aparecerá aquí."
                 title="Todavía no ha publicado nada"
               />
             ) : (

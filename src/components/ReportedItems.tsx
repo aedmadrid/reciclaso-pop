@@ -51,8 +51,8 @@ export function ReportedItems() {
   if (items.length === 0) {
     return (
       <EmptyState
-        description="Cuando alguien reporte un material aparecerá aquí."
-        title="No hay materiales reportados"
+        description="Cuando alguien reporte un reciclaje aparecerá aquí."
+        title="No hay reciclajes reportados"
       />
     );
   }

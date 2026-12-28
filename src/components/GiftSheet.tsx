@@ -61,7 +61,7 @@ export function GiftSheet({
       const found = await getPerson(username);
       setPerson(found);
       if (found.isMe) {
-        setSearchError("No puedes entregarte tu propio material.");
+        setSearchError("No puedes entregarte tu propio reciclaje.");
       }
     } catch (error) {
       setSearchError(messageForError(error));
@@ -160,7 +160,7 @@ export function GiftSheet({
         {person && receiverName && !person.isMe ? (
           <>
             <Text style={styles.confirm}>
-              Vas a marcar este material como entregado a {receiverName}: tú +1 karma,{" "}
+              Vas a marcar este reciclaje como entregado a {receiverName}: tú +1 karma,{" "}
               {receiverName} −1 karma. No se puede deshacer.
             </Text>
 

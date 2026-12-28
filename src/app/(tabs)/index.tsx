@@ -142,7 +142,7 @@ function MobileFeed() {
       <View style={[m.search, focused && m.searchFocused]}>
         <MaterialIcons color={colors.gris4} name="search" size={20} />
         <TextInput
-          accessibilityLabel="Buscar materiales"
+          accessibilityLabel="Buscar reciclajes"
           onBlur={() => setFocused(false)}
           onChangeText={feedUi.setQuery}
           onFocus={() => setFocused(true)}
@@ -219,7 +219,7 @@ function MobileFeed() {
   }
 
   const empty = initialLoading ? (
-    <Spinner label="Cargando materiales…" padded />
+    <Spinner label="Cargando reciclajes…" padded />
   ) : error ? (
     <EmptyState
       action={<Button label="Reintentar" onPress={() => void load("initial")} />}
@@ -229,14 +229,14 @@ function MobileFeed() {
   ) : ui.status === "favoritos" && favoriteIds.length === 0 ? (
     <EmptyState
       action={<Button label="Ver disponibles" onPress={() => feedUi.reset()} />}
-      description="Pulsa el corazón de un material para guardarlo aquí."
+      description="Pulsa el corazón de un reciclaje para guardarlo aquí."
       title="Todavía no tienes favoritos"
     />
   ) : hasFilter ? (
     <EmptyState
       action={<Button label="Limpiar filtros" onPress={() => feedUi.reset()} />}
       description="Prueba con otra búsqueda o quita los filtros."
-      title="No hay materiales que coincidan"
+      title="No hay reciclajes que coincidan"
     />
   ) : (
     <EmptyState
@@ -248,8 +248,8 @@ function MobileFeed() {
           />
         ) : undefined
       }
-      description="Cuando alguien publique material aparecerá aquí."
-      title="Todavía no hay materiales"
+      description="Cuando alguien publique un reciclaje aparecerá aquí."
+      title="Todavía no hay reciclajes"
     />
   );
 
@@ -330,7 +330,7 @@ function DesktopFeed() {
 
   const hasFilter = ui.query.trim() !== "" || ui.status !== "disponible";
   const empty = initialLoading ? (
-    <Spinner label="Cargando materiales…" padded />
+    <Spinner label="Cargando reciclajes…" padded />
   ) : error ? (
     <EmptyState
       action={<Button label="Reintentar" onPress={() => void load("initial")} />}
@@ -340,14 +340,14 @@ function DesktopFeed() {
   ) : ui.status === "favoritos" && favoriteIds.length === 0 ? (
     <EmptyState
       action={<Button label="Ver disponibles" onPress={() => feedUi.reset()} />}
-      description="Pulsa el corazón de un material para guardarlo aquí."
+      description="Pulsa el corazón de un reciclaje para guardarlo aquí."
       title="Todavía no tienes favoritos"
     />
   ) : hasFilter ? (
     <EmptyState
       action={<Button label="Limpiar filtros" onPress={() => feedUi.reset()} />}
       description="Prueba con otra búsqueda o quita los filtros."
-      title="No hay materiales que coincidan"
+      title="No hay reciclajes que coincidan"
     />
   ) : (
     <EmptyState
@@ -359,8 +359,8 @@ function DesktopFeed() {
           />
         ) : undefined
       }
-      description="Cuando alguien publique material aparecerá aquí."
-      title="Todavía no hay materiales"
+      description="Cuando alguien publique un reciclaje aparecerá aquí."
+      title="Todavía no hay reciclajes"
     />
   );
 

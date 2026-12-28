@@ -55,7 +55,7 @@ function fallbackMessage(status: number): string {
     case 403:
       return "Solo el autor puede realizar esta acción.";
     case 404:
-      return "El material no existe o ya no está disponible.";
+      return "El reciclaje no existe o ya no está disponible.";
     case 409:
       return "Esta acción ya no se puede completar.";
     case 413:

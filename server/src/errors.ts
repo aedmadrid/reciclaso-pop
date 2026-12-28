@@ -37,7 +37,7 @@ export const errors = {
     new AppError(
       404,
       "item_no_encontrado",
-      "El material no existe o ya no está disponible.",
+      "El reciclaje no existe o ya no está disponible.",
     ),
   personaNoEncontrada: () =>
     new AppError(
@@ -55,15 +55,15 @@ export const errors = {
     new AppError(
       422,
       "autoregalo",
-      "No puedes entregarte tu propio material.",
+      "No puedes entregarte tu propio reciclaje.",
     ),
   yaRegalado: () =>
-    new AppError(409, "ya_regalado", "Este material ya está entregado."),
+    new AppError(409, "ya_regalado", "Este reciclaje ya está entregado."),
   itemNoDisponible: () =>
     new AppError(
       409,
       "item_no_disponible",
-      "Este material ya no está disponible.",
+      "Este reciclaje ya no está disponible.",
     ),
   tituloInvalido: () =>
     new AppError(

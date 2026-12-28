@@ -20,8 +20,8 @@ export default function PublicarScreen() {
       <DesktopPage>
         <View style={styles.narrow}>
           <DesktopHeading
-            subtitle="Cuenta qué material publicas. Las fotos se reducen antes de subirlas."
-            title="Publicar material"
+            subtitle="Cuenta qué reciclaje publicas. Las fotos se reducen antes de subirlas."
+            title="Publicar reciclaje"
           />
           <PublishForm onPublished={onPublished} />
         </View>
@@ -32,7 +32,7 @@ export default function PublicarScreen() {
   return (
     <Screen>
       <PageTitle
-        subtitle="Cuenta qué material publicas. Las fotos se reducen antes de subirlas."
+        subtitle="Cuenta qué reciclaje publicas. Las fotos se reducen antes de subirlas."
         title="Publicar"
       />
       <PublishForm onPublished={onPublished} />

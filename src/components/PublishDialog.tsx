@@ -58,7 +58,7 @@ export function PublishDialog() {
           >
             <View style={styles.caret} />
             <View style={styles.popoverHeader}>
-              <Text style={styles.title}>Publicar material</Text>
+              <Text style={styles.title}>Publicar reciclaje</Text>
               <Pressable
                 accessibilityLabel="Cerrar"
                 accessibilityRole="button"
@@ -84,7 +84,7 @@ export function PublishDialog() {
   return (
     <Sheet
       onClose={closePublishDialog}
-      title="Publicar material"
+      title="Publicar reciclaje"
       visible={visible}
     >
       <ScrollView

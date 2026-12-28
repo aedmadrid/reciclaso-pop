@@ -43,7 +43,7 @@ export default function Root({ children }: PropsWithChildren) {
         />
         <title>ReciclASO POP · AEDM</title>
         <meta
-          content="ReciclASO POP, el feed de materiales que la gente comparte."
+          content="ReciclASO POP, el feed de reciclajes que la gente comparte."
           name="description"
         />
         <ScrollViewStyleReset />

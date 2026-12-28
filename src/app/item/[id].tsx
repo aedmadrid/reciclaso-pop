@@ -58,7 +58,7 @@ export default function ItemScreen() {
 
   const load = useCallback(async () => {
     if (!id) {
-      setError("Este material no existe.");
+      setError("Este reciclaje no existe.");
       setLoading(false);
       return;
     }
@@ -87,7 +87,7 @@ export default function ItemScreen() {
     if (!item) return;
 
     const confirmed = await confirmAction(
-      "Borrar material",
+      "Borrar reciclaje",
       `Vas a borrar «${item.title}». Dejará de aparecer en el feed.`,
       "Borrar",
     );
@@ -135,7 +135,7 @@ export default function ItemScreen() {
   const report = useCallback(async () => {
     if (!item) return;
     const confirmed = await confirmAction(
-      "Reportar material",
+      "Reportar reciclaje",
       `¿Reportar «${item.title}»? Lo revisará un administrador.`,
       "Reportar",
     );
@@ -287,13 +287,13 @@ export default function ItemScreen() {
           />
         </View>
 
-        {loading ? <Spinner label="Cargando material…" padded /> : null}
+        {loading ? <Spinner label="Cargando reciclaje…" padded /> : null}
 
         {!loading && error && !item ? (
           <EmptyState
             action={<Button label="Reintentar" onPress={() => void load()} />}
             description={error}
-            title="No se pudo cargar el material"
+            title="No se pudo cargar el reciclaje"
           />
         ) : null}
 
@@ -397,7 +397,7 @@ export default function ItemScreen() {
 
                 {item.status === "regalado" ? (
                   <Text style={d.muted}>
-                    Este material ya está entregado.
+                    Este reciclaje ya está entregado.
                   </Text>
                 ) : null}
               </View>
@@ -442,7 +442,7 @@ export default function ItemScreen() {
                   <View style={d.anonymousBlock}>
                     <Text style={d.anonymous}>
                       Entra con VerificASO para ver quién publica este
-                      material.
+                      reciclaje.
                     </Text>
                   </View>
                 )}
@@ -507,13 +507,13 @@ export default function ItemScreen() {
           <View style={d.topRow}>{backButton}</View>
         )}
 
-        {loading ? <Spinner label="Cargando material…" padded /> : null}
+        {loading ? <Spinner label="Cargando reciclaje…" padded /> : null}
 
         {!loading && error && !item ? (
           <EmptyState
             action={<Button label="Reintentar" onPress={() => void load()} />}
             description={error}
-            title="No se pudo cargar el material"
+            title="No se pudo cargar el reciclaje"
           />
         ) : null}
 
@@ -602,7 +602,7 @@ export default function ItemScreen() {
               ) : null}
 
               {item.status === "regalado" ? (
-                <Text style={d.muted}>Este material ya está entregado.</Text>
+                <Text style={d.muted}>Este reciclaje ya está entregado.</Text>
               ) : null}
             </View>
 
@@ -643,7 +643,7 @@ export default function ItemScreen() {
               ) : (
                 <View style={d.anonymousBlock}>
                   <Text style={d.anonymous}>
-                    Entra con VerificASO para ver quién publica este material.
+                    Entra con VerificASO para ver quién publica este reciclaje.
                   </Text>
                 </View>
               )}

@@ -47,7 +47,7 @@ export default function PerfilScreen() {
 
   const remove = useCallback(async (item: Item) => {
     const confirmed = await confirmAction(
-      "Borrar material",
+      "Borrar reciclaje",
       `Vas a borrar «${item.title}». Dejará de aparecer en el feed.`,
       "Borrar",
     );
@@ -103,7 +103,7 @@ export default function PerfilScreen() {
         <DesktopPage>
           <View style={styles.dNarrow}>
             <DesktopHeading
-              subtitle="Tu perfil y tus materiales publicados."
+              subtitle="Tu perfil y tus reciclajes publicados."
               title="Perfil"
             />
             <View>{anonymousBody}</View>
@@ -115,7 +115,7 @@ export default function PerfilScreen() {
     return (
       <Screen>
         <PageTitle
-          subtitle="Tu perfil y tus materiales publicados."
+          subtitle="Tu perfil y tus reciclajes publicados."
           title="Perfil"
         />
         <View style={styles.body}>{anonymousBody}</View>
@@ -186,7 +186,7 @@ export default function PerfilScreen() {
         />
       </View>
     ) : item.status === "regalado" ? (
-      <Text style={styles.gifted}>Este material ya está entregado.</Text>
+      <Text style={styles.gifted}>Este reciclaje ya está entregado.</Text>
     ) : null;
 
   if (desktopView) {
@@ -204,7 +204,7 @@ export default function PerfilScreen() {
     return (
       <DesktopPage>
         <DesktopHeading
-          subtitle="Tu karma y los materiales que has publicado."
+          subtitle="Tu karma y los reciclajes que has publicado."
           title="Mi perfil"
         />
         <View style={styles.dColumns}>
@@ -267,7 +267,7 @@ export default function PerfilScreen() {
 
           <View style={styles.dMain}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.dSectionTitle}>Mis materiales</Text>
+              <Text style={styles.dSectionTitle}>Mis reciclajes</Text>
               <Badge label={`${me.items.length}`} tone="neutro" />
             </View>
 
@@ -311,7 +311,7 @@ export default function PerfilScreen() {
 
   return (
     <Screen>
-      <PageTitle subtitle="Tu karma y los materiales que has publicado." title="Perfil" />
+      <PageTitle subtitle="Tu karma y los reciclajes que has publicado." title="Perfil" />
 
       <View style={styles.body}>
         <Card>
@@ -333,7 +333,7 @@ export default function PerfilScreen() {
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, sectionTitle]}>
-            Mis materiales
+            Mis reciclajes
           </Text>
           <Badge label={`${me.items.length}`} tone="neutro" />
         </View>
@@ -398,7 +398,7 @@ export default function PerfilScreen() {
                     </View>
                   ) : item.status === "regalado" ? (
                     <Text style={styles.gifted}>
-                      Este material ya está entregado.
+                      Este reciclaje ya está entregado.
                     </Text>
                   ) : null
                 }

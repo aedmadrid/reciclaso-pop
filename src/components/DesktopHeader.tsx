@@ -67,7 +67,7 @@ export function DesktopHeader({
         <View style={[styles.search, focused && styles.searchFocused]}>
           <MaterialIcons color={colors.gris4} name="search" size={22} />
           <TextInput
-            accessibilityLabel="Buscar materiales"
+            accessibilityLabel="Buscar reciclajes"
             onBlur={() => setFocused(false)}
             onChangeText={feedUi.setQuery}
             onFocus={() => setFocused(true)}
