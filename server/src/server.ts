@@ -16,7 +16,7 @@ import type { AppContext } from "./context.js";
 import { createPool, runMigrations, type DbPool } from "./db.js";
 import { AppError, errors } from "./errors.js";
 import { createRateLimiter } from "./rateLimit.js";
-import { MAX_UPLOAD_BYTES } from "./photos.js";
+import { cleanupOrphanPhotos, MAX_UPLOAD_BYTES } from "./photos.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerDeleteRoutes } from "./routes/delete.js";
 import { registerFavoriteRoutes } from "./routes/favorite.js";
@@ -231,6 +231,11 @@ export async function start(): Promise<void> {
     const applied = await runMigrations(pool);
     if (applied.length > 0) {
       console.log(`Migraciones aplicadas: ${applied.join(", ")}`);
+    }
+
+    const removedPhotos = await cleanupOrphanPhotos(pool, config.photosDir);
+    if (removedPhotos > 0) {
+      console.log(`Fotos huérfanas eliminadas: ${removedPhotos}`);
     }
 
     const app = await buildApp({ pool, config });
