@@ -1,6 +1,18 @@
 import { createElement } from "react";
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Linking,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useAppMode } from "../lib/appMode";
+import { openContactDialog } from "../lib/contactState";
 import { colors, fonts } from "../theme/tokens";
 
 export interface ContactButtonProps {
@@ -9,6 +21,7 @@ export interface ContactButtonProps {
   /** `primary` verde (acción principal) o `outline` con borde. */
   tone?: "primary" | "outline";
   compact?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function chatDeepLink(username: string): string {
@@ -18,20 +31,23 @@ export function chatDeepLink(username: string): string {
 /**
  * Abre el chat 1-1 del perfil en ASO.app.
  *
- * En web se pinta un `<a href="asoapp://chat/user/…">` real: dentro del
- * webview de ASO.app su JS inyectado intercepta el click y abre la pantalla
- * nativa del chat; en el navegador lanza el deep link del sistema.
+ * - Dentro del webview de ASO.app (`?app=1`): `<a href="asoapp://chat/user/…">`
+ *   real, que su JS inyectado intercepta y abre la pantalla nativa.
+ * - Fuera de la app: abre `ContactDialog` (popover en PC con Play Store + QR;
+ *   bottom sheet en móvil con pasos y botón al deep link).
  */
 export function ContactButton({
   username,
   label = "Contactar",
   tone = "primary",
   compact = false,
+  style,
 }: ContactButtonProps) {
+  const appMode = useAppMode();
   const uri = chatDeepLink(username);
   const primary = tone === "primary";
 
-  if (Platform.OS === "web") {
+  if (Platform.OS === "web" && appMode) {
     const anchorStyle: Record<string, unknown> = {
       display: "flex",
       flexDirection: "row",
@@ -46,7 +62,7 @@ export function ContactButton({
       borderRadius: 999,
       textDecoration: "none",
       backgroundColor: primary ? colors.verde : "transparent",
-      borderWidth: primary ? 0 : 1.5,
+      borderWidth: primary ? 0 : 1,
       borderStyle: "solid",
       borderColor: colors.negro,
       boxSizing: "border-box",
@@ -81,18 +97,33 @@ export function ContactButton({
     );
   }
 
+  const handlePress = (event?: GestureResponderEvent) => {
+    if (Platform.OS === "web") {
+      const native = event?.nativeEvent as unknown as
+        | { pageX?: number; pageY?: number }
+        | undefined;
+      const anchor =
+        typeof native?.pageX === "number" &&
+        typeof native?.pageY === "number"
+          ? { x: native.pageX, y: native.pageY }
+          : undefined;
+      openContactDialog(username, anchor);
+      return;
+    }
+    void Linking.openURL(uri);
+  };
+
   return (
     <Pressable
       accessibilityLabel={`${label} a @${username} en ASO.app`}
-      accessibilityRole="link"
-      onPress={() => {
-        void Linking.openURL(uri);
-      }}
+      accessibilityRole="button"
+      onPress={handlePress}
       style={({ pressed }) => [
         styles.fallback,
         primary ? styles.primary : styles.outline,
         compact && styles.fallbackCompact,
         pressed && styles.pressed,
+        style,
       ]}
     >
       <View style={styles.row}>
@@ -136,7 +167,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.verde,
   },
   outline: {
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.negro,
     backgroundColor: "transparent",
   },

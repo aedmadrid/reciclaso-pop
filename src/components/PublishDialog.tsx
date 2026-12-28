@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -16,6 +17,7 @@ import {
 } from "../lib/publishState";
 import { useDesktop } from "../lib/responsive";
 import { colors, fonts } from "../theme/tokens";
+import { desktop } from "../theme/desktop";
 
 /**
  * Publicar como superposición: bottom sheet en móvil y popover en escritorio,
@@ -25,6 +27,9 @@ export function PublishDialog() {
   const visible = usePublishDialogOpen();
   const desktopView = useDesktop();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const contentWidth = Math.min(width, desktop.maxWidth);
+  const popoverRight = Math.max(24, (width - contentWidth) / 2 + 24);
 
   const onPublished = (itemId: string) => {
     closePublishDialog();
@@ -47,7 +52,10 @@ export function PublishDialog() {
             onPress={closePublishDialog}
             style={styles.backdrop}
           />
-          <View accessibilityViewIsModal style={styles.popover}>
+          <View
+            accessibilityViewIsModal
+            style={[styles.popover, { right: popoverRight }]}
+          >
             <View style={styles.caret} />
             <View style={styles.popoverHeader}>
               <Text style={styles.title}>Publicar material</Text>
@@ -104,8 +112,7 @@ const styles = StyleSheet.create({
   },
   popover: {
     position: "absolute",
-    top: 84,
-    right: 28,
+    top: 132,
     width: 480,
     maxWidth: "94%",
     maxHeight: "82%",
@@ -120,7 +127,7 @@ const styles = StyleSheet.create({
   caret: {
     position: "absolute",
     top: -8,
-    right: 64,
+    right: 40,
     width: 16,
     height: 16,
     backgroundColor: colors.blanco,

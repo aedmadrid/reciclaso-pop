@@ -1,9 +1,12 @@
 import { useEffect } from "react";
+import { View } from "react-native";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { restoreSession, consumeAppToken } from "../store/session";
 import { PublishDialog } from "../components/PublishDialog";
+import { ContactDialog } from "../components/ContactDialog";
+import { AedmBanner } from "../components/AedmBanner";
 import { colors } from "../theme/tokens";
 
 /**
@@ -26,18 +29,22 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.blanco },
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="auth/callback" />
-        <Stack.Screen name="item/[id]" />
-        <Stack.Screen name="persona/[username]" />
-      </Stack>
+      <View style={{ flex: 1 }}>
+        <AedmBanner />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.blanco },
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="auth/callback" />
+          <Stack.Screen name="item/[id]" />
+          <Stack.Screen name="persona/[username]" />
+        </Stack>
+      </View>
       <PublishDialog />
+      <ContactDialog />
     </SafeAreaProvider>
   );
 }
