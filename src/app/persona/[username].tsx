@@ -13,7 +13,6 @@ import { ItemCard } from "../../components/ItemCard";
 import { KarmaBlock } from "../../components/KarmaBlock";
 import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
-import { ShareButton, siteUrl } from "../../components/ShareButton";
 import { Spinner } from "../../components/Spinner";
 import { getPerson, messageForError } from "../../lib/api";
 import { useDesktop } from "../../lib/responsive";
@@ -106,12 +105,6 @@ export default function PersonaScreen() {
                     ) : null}
                     {person.isMe ? <Badge label="Eres tú" tone="verde" /> : null}
                   </View>
-                  <ShareButton
-                    iconOnly
-                    label="Compartir perfil"
-                    title={`${fullName} en ReciclASO POP`}
-                    url={siteUrl(`/persona/${person.username ?? username}`)}
-                  />
                 </View>
               </Card>
               <KarmaBlock karma={person.karma} style={d.card} />
@@ -194,12 +187,6 @@ export default function PersonaScreen() {
                     <Badge label="Eres tú" tone="verde" />
                   ) : null}
                 </View>
-                <ShareButton
-                  iconOnly
-                  label="Compartir perfil"
-                  title={`${fullName} en ReciclASO POP`}
-                  url={siteUrl(`/persona/${person.username ?? username}`)}
-                />
               </View>
             </Card>
 
