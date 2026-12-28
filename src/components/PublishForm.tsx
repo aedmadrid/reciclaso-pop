@@ -353,7 +353,7 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
 
       <Card title="Fotos">
         <Text style={styles.note}>
-          Hasta 4 fotos. Se optimizan automáticamente antes de subirlas.
+          Hasta 4 fotos.
         </Text>
 
         {photos.length > 0 ? (
