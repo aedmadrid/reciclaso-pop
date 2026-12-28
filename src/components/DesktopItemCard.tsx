@@ -66,22 +66,20 @@ export function DesktopItemCard({
             </View>
           )}
 
-          <View style={styles.topBadge}>
-            <MaterialIcons
-              color={colors.negro}
-              name={gifted ? "check-circle" : "volunteer-activism"}
-              size={14}
-            />
-            <Text style={styles.topBadgeText}>
-              {gifted ? "Regalado" : "Regalo"}
-            </Text>
-          </View>
-
-          {!gifted ? (
-            <View style={styles.pricePill}>
-              <Text style={styles.priceText}>Gratis</Text>
+          {gifted ? (
+            <View style={styles.topBadge}>
+              <MaterialIcons
+                color={colors.negro}
+                name="check-circle"
+                size={14}
+              />
+              <Text style={styles.topBadgeText}>Ya entregado</Text>
             </View>
-          ) : null}
+          ) : (
+            <View style={styles.pricePill}>
+              <Text style={styles.priceText}>Disponible</Text>
+            </View>
+          )}
 
           <View style={styles.heart}>
             <MaterialIcons

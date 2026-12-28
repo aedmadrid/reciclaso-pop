@@ -100,7 +100,7 @@ export default function PerfilScreen() {
       return (
         <DesktopPage maxWidth={720}>
           <DesktopHeading
-            subtitle="Tu perfil y tus materiales regalados."
+            subtitle="Tu perfil y tus materiales publicados."
             title="Perfil"
           />
           <View>{anonymousBody}</View>
@@ -111,7 +111,7 @@ export default function PerfilScreen() {
     return (
       <Screen>
         <PageTitle
-          subtitle="Tu perfil y tus materiales regalados."
+          subtitle="Tu perfil y tus materiales publicados."
           title="Perfil"
         />
         <View style={styles.body}>{anonymousBody}</View>
@@ -143,7 +143,7 @@ export default function PerfilScreen() {
               size={18}
             />
           }
-          label="Regalar"
+          label="Entregar"
           onPress={() => setGiftItem(item)}
           style={styles.cardAction}
         />
@@ -159,7 +159,7 @@ export default function PerfilScreen() {
         />
       </View>
     ) : item.status === "regalado" ? (
-      <Text style={styles.gifted}>Este material ya se ha regalado.</Text>
+      <Text style={styles.gifted}>Este material ya está entregado.</Text>
     ) : null;
 
   if (desktopView) {
@@ -252,7 +252,7 @@ export default function PerfilScreen() {
                     onPress={() => router.navigate("/publicar")}
                   />
                 }
-                description="Lo que publiques aparecerá aquí con las opciones de regalar o borrar."
+                description="Lo que publiques aparecerá aquí con las opciones de marcar como entregado o borrar."
                 title="Todavía no has publicado nada"
               />
             ) : (
@@ -324,7 +324,7 @@ export default function PerfilScreen() {
                 onPress={() => router.navigate("/publicar")}
               />
             }
-            description="Lo que publiques aparecerá aquí con las opciones de regalar o borrar."
+            description="Lo que publiques aparecerá aquí con las opciones de marcar como entregado o borrar."
             title="Todavía no has publicado nada"
           />
         ) : (
@@ -351,7 +351,7 @@ export default function PerfilScreen() {
                             size={22}
                           />
                         }
-                        label="Regalar"
+                        label="Entregar"
                         onPress={() => setGiftItem(item)}
                         style={styles.flex}
                       />
@@ -375,7 +375,7 @@ export default function PerfilScreen() {
                     </View>
                   ) : item.status === "regalado" ? (
                     <Text style={styles.gifted}>
-                      Este material ya se ha regalado.
+                      Este material ya está entregado.
                     </Text>
                   ) : null
                 }

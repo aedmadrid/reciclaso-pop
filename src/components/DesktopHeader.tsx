@@ -15,9 +15,8 @@ import { colors, fonts, space } from "../theme/tokens";
 import { desktop } from "../theme/desktop";
 
 const FILTERS: Array<{ key: StatusFilter; label: string }> = [
-  { key: "todos", label: "Todo" },
   { key: "disponible", label: "Disponibles" },
-  { key: "regalado", label: "Regalados" },
+  { key: "regalado", label: "Ya entregados" },
 ];
 
 /** Cabecera blanca tipo Wallapop: marca, buscador y acciones. */
@@ -129,7 +128,6 @@ export function DesktopHeader() {
       <View style={styles.categoriesRow}>
         <View style={styles.categoriesInner}>
           <View style={styles.categoriesLeft}>
-            <MaterialIcons color={colors.negro} name="menu" size={20} />
             {FILTERS.map((filter) => {
               const active = ui.status === filter.key;
               return (

@@ -23,8 +23,8 @@ export function LoginCard({ title, description }: LoginCardProps) {
   const finalDescription =
     description ??
     (appMode
-      ? "Para publicar, regalar y ver quién regala cada material, abre ReciclASO POP desde ASO.app con tu sesión de VerificASO."
-      : "Inicia sesión con tu cuenta de VerificASO para publicar material, regalarlo y ver a quién pertenece cada pieza.");
+      ? "Para publicar, contactar y ver quién publica cada material, abre ReciclASO POP desde ASO.app con tu sesión de VerificASO."
+      : "Inicia sesión con tu cuenta de VerificASO para publicar material, contactar con quien lo publica y ver a quién pertenece cada pieza.");
 
   return (
     <Card>

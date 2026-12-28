@@ -49,10 +49,10 @@ export const errors = {
     new AppError(
       422,
       "autoregalo",
-      "No puedes regalarte tu propio material.",
+      "No puedes entregarte tu propio material.",
     ),
   yaRegalado: () =>
-    new AppError(409, "ya_regalado", "Este material ya se ha regalado."),
+    new AppError(409, "ya_regalado", "Este material ya está entregado."),
   itemNoDisponible: () =>
     new AppError(
       409,

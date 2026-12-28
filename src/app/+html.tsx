@@ -40,7 +40,7 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
         />
         <meta
-          content="ReciclASO POP, el feed de materiales que la gente regala."
+          content="ReciclASO POP, el feed de materiales que la gente comparte."
           name="description"
         />
         <ScrollViewStyleReset />

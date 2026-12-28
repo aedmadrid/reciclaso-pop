@@ -12,7 +12,7 @@ export interface FeedUiState {
 
 const INITIAL: FeedUiState = {
   query: "",
-  status: "todos",
+  status: "disponible",
   sort: "recientes",
 };
 

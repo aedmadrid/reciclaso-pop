@@ -19,7 +19,7 @@ export interface GiftSheetProps {
 }
 
 /**
- * Hoja para regalar un material: busca a la persona por `@usuario`, enseña su
+ * Hoja para marcar un material como entregado: busca a la persona por `@usuario`, enseña su
  * karma y pide una confirmación explícita antes de mover el karma.
  */
 export function GiftSheet({
@@ -61,7 +61,7 @@ export function GiftSheet({
       const found = await getPerson(username);
       setPerson(found);
       if (found.isMe) {
-        setSearchError("No puedes regalarte tu propio material.");
+        setSearchError("No puedes entregarte tu propio material.");
       }
     } catch (error) {
       setSearchError(messageForError(error));
@@ -90,7 +90,7 @@ export function GiftSheet({
   const karma = person ? karmaLines(person.karma) : null;
 
   return (
-    <Sheet onClose={onClose} title="Regalar material" visible={visible}>
+    <Sheet onClose={onClose} title="Marcar como entregado" visible={visible}>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -98,7 +98,7 @@ export function GiftSheet({
       >
         {item ? (
           <View style={styles.intro}>
-            <Badge label="Regalo" tone="verde" />
+            <Badge label="Entrega" tone="verde" />
             <Text style={styles.itemTitle}>{item.title}</Text>
           </View>
         ) : null}
@@ -160,7 +160,7 @@ export function GiftSheet({
         {person && receiverName && !person.isMe ? (
           <>
             <Text style={styles.confirm}>
-              Vas a dar este material a {receiverName}: tú +1 karma,{" "}
+              Vas a marcar este material como entregado a {receiverName}: tú +1 karma,{" "}
               {receiverName} −1 karma. No se puede deshacer.
             </Text>
 
@@ -179,7 +179,7 @@ export function GiftSheet({
                   size={22}
                 />
               }
-              label="Confirmar regalo"
+              label="Confirmar entrega"
               loading={gifting}
               onPress={() => {
                 void confirm();

@@ -48,8 +48,8 @@ function MobileFeed() {
       <PageTitle
         subtitle={
           viewerName
-            ? `Sesión de ${viewerName}. Materiales que la gente regala.`
-            : "Explora materiales. Entra con VerificASO para ver quién los regala."
+            ? `Sesión de ${viewerName}. Materiales que la gente comparte.`
+            : "Explora materiales. Entra con VerificASO para ver quién los comparte."
         }
         title="Feed"
       />
@@ -84,7 +84,7 @@ function MobileFeed() {
           />
         ) : undefined
       }
-      description="Cuando alguien regale material aparecerá aquí."
+      description="Cuando alguien publique material aparecerá aquí."
       title="Todavía no hay materiales"
     />
   );
@@ -152,7 +152,7 @@ function DesktopFeed() {
   const columns = available >= 1100 ? 5 : available >= 850 ? 4 : available >= 600 ? 3 : 2;
   const cardWidth = Math.floor((available - gap * (columns - 1)) / columns);
 
-  const hasFilter = ui.query.trim() !== "" || ui.status !== "todos";
+  const hasFilter = ui.query.trim() !== "" || ui.status !== "disponible";
   const empty = initialLoading ? (
     <Spinner label="Cargando materiales…" padded />
   ) : error ? (
@@ -179,7 +179,7 @@ function DesktopFeed() {
           />
         ) : undefined
       }
-      description="Cuando alguien regale material aparecerá aquí."
+      description="Cuando alguien publique material aparecerá aquí."
       title="Todavía no hay materiales"
     />
   );

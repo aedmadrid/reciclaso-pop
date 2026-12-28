@@ -10,14 +10,14 @@ import { colors, space, typography } from "../theme/tokens";
 export interface ItemCardProps {
   item: Item;
   onPress?: () => void;
-  /** Acciones extra (por ejemplo, Regalar / Borrar en el perfil). */
+  /** Acciones extra (por ejemplo, Acordar / Borrar en el perfil). */
   footer?: ReactNode;
   /** Oculta la fila del autor si la pantalla ya la muestra aparte. */
   showAuthor?: boolean;
 }
 
 function statusLabel(status: Item["status"]): string {
-  return status === "regalado" ? "Regalado" : "Disponible";
+  return status === "regalado" ? "Acordado" : "Disponible";
 }
 
 function authorName(item: Item): string | null {

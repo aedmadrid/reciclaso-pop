@@ -171,7 +171,7 @@ export default function ItemScreen() {
                 </View>
                 <View style={d.chip}>
                   <Text style={d.chipText}>
-                    {item.status === "regalado" ? "Regalado" : "Gratis"}
+                    {item.status === "regalado" ? "Ya entregado" : "Disponible"}
                   </Text>
                 </View>
                 <View style={d.chip}>
@@ -193,12 +193,9 @@ export default function ItemScreen() {
 
             <View style={d.right}>
               <View style={d.card}>
-                <Text style={d.statusLine}>
-                  {item.status === "regalado" ? "Regalado" : "Disponible"}
-                </Text>
                 <Text style={d.title}>{item.title}</Text>
                 <Text style={d.price}>
-                  {item.status === "regalado" ? "Ya regalado" : "Gratis"}
+                  {item.status === "regalado" ? "Ya entregado" : "Disponible"}
                 </Text>
 
                 {error ? (
@@ -218,7 +215,7 @@ export default function ItemScreen() {
                           size={22}
                         />
                       }
-                      label="Regalar"
+                      label="Entregar"
                       onPress={() => setGiftOpen(true)}
                       style={d.pillButton}
                     />
@@ -273,7 +270,7 @@ export default function ItemScreen() {
 
                 {item.status === "regalado" ? (
                   <Text style={d.muted}>
-                    Este material ya se ha regalado.
+                    Este material ya está entregado.
                   </Text>
                 ) : null}
               </View>
@@ -295,19 +292,25 @@ export default function ItemScreen() {
                         </Text>
                       ) : null}
                     </View>
-                    {canContact && authorUsername ? (
-                      <ContactButton
-                        compact
-                        label="Chat"
-                        tone="outline"
-                        username={authorUsername}
+                    {author?.username ? (
+                      <Button
+                        label="Ver perfil público"
+                        onPress={() =>
+                          router.push({
+                            pathname: "/persona/[username]",
+                            params: { username: author.username as string },
+                          })
+                        }
+                        style={d.profileButton}
+                        textStyle={d.profileButtonText}
+                        variant="ghost"
                       />
                     ) : null}
                   </>
                 ) : (
                   <View style={d.anonymousBlock}>
                     <Text style={d.anonymous}>
-                      Entra con VerificASO para ver quién regala este
+                      Entra con VerificASO para ver quién publica este
                       material.
                     </Text>
                   </View>
@@ -322,9 +325,9 @@ export default function ItemScreen() {
                     size={22}
                   />
                   <View style={d.infoText}>
-                    <Text style={d.infoTitle}>Karma al regalar</Text>
+                    <Text style={d.infoTitle}>Karma al entregar</Text>
                     <Text style={d.infoDesc}>
-                      Quien regala suma +1 karma.
+                      Quien lo entrega suma +1 karma.
                     </Text>
                   </View>
                 </View>
@@ -335,7 +338,7 @@ export default function ItemScreen() {
                     size={22}
                   />
                   <View style={d.infoText}>
-                    <Text style={d.infoTitle}>Karma al recibir</Text>
+                    <Text style={d.infoTitle}>Karma al recibirlo</Text>
                     <Text style={d.infoDesc}>
                       Quien lo recibe resta 1 karma. Empiezas con 5.
                     </Text>
@@ -384,7 +387,7 @@ export default function ItemScreen() {
 
             <View style={styles.statusRow}>
               <Badge
-                label={item.status === "regalado" ? "Regalado" : "Disponible"}
+                label={item.status === "regalado" ? "Ya entregado" : "Disponible"}
                 tone={item.status === "regalado" ? "neutro" : "verde"}
               />
             </View>
@@ -415,7 +418,7 @@ export default function ItemScreen() {
             ) : (
               <Card>
                 <Text style={styles.anonymous}>
-                  Entra con VerificASO para ver quién regala este material.
+                  Entra con VerificASO para ver quién publica este material.
                 </Text>
               </Card>
             )}
@@ -441,7 +444,7 @@ export default function ItemScreen() {
                       size={22}
                     />
                   }
-                  label="Regalar"
+                  label="Entregar"
                   onPress={() => setGiftOpen(true)}
                   style={styles.flex}
                 />
@@ -633,6 +636,17 @@ const d = StyleSheet.create({
   },
   pillButton: {
     borderRadius: 999,
+  },
+  profileButton: {
+    borderRadius: 999,
+    minHeight: 40,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    flexShrink: 0,
+  },
+  profileButtonText: {
+    fontSize: 13,
+    fontWeight: "600",
   },
   danger: {
     color: colors.rojo,

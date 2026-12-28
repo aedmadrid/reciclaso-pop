@@ -7,16 +7,16 @@ test("las tres líneas del karma cuadran: N − M = K", () => {
   const lines = karmaLines({ initial: 5, given: 2, received: 3, total: 4 });
 
   assert.deepEqual(lines, [
-    "7 karma por regalar material",
+    "7 karma por entregar material",
     "−3 karma por recibir material",
     "total: 4 karma",
   ]);
 });
 
-test("el karma inicial se suma a lo ganado regalando", () => {
+test("el karma inicial se suma a lo ganado entregando", () => {
   const lines = karmaLines({ initial: 5, given: 0, received: 0, total: 5 });
 
-  assert.equal(lines[0], "5 karma por regalar material");
+  assert.equal(lines[0], "5 karma por entregar material");
   assert.equal(lines[1], "−0 karma por recibir material");
   assert.equal(lines[2], "total: 5 karma");
 });
@@ -24,7 +24,7 @@ test("el karma inicial se suma a lo ganado regalando", () => {
 test("el total puede quedar negativo", () => {
   const lines = karmaLines({ initial: 5, given: 0, received: 8, total: -3 });
 
-  assert.equal(lines[0], "5 karma por regalar material");
+  assert.equal(lines[0], "5 karma por entregar material");
   assert.equal(lines[1], "−8 karma por recibir material");
   assert.equal(lines[2], "total: -3 karma");
 });

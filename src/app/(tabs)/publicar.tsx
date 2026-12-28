@@ -381,7 +381,7 @@ export default function PublicarScreen() {
     return (
       <DesktopPage maxWidth={720}>
         <DesktopHeading
-          subtitle="Cuenta qué material regalas. Las fotos se reducen antes de subirlas."
+          subtitle="Cuenta qué material publicas. Las fotos se reducen antes de subirlas."
           title="Publicar material"
         />
         {form}
@@ -392,7 +392,7 @@ export default function PublicarScreen() {
   return (
     <Screen>
       <PageTitle
-        subtitle="Cuenta qué material regalas. Las fotos se reducen antes de subirlas."
+        subtitle="Cuenta qué material publicas. Las fotos se reducen antes de subirlas."
         title="Publicar"
       />
       {form}
