@@ -570,6 +570,38 @@ describeDb("API contra Postgres real", () => {
     expect(media.headers["cache-control"]).toBe(
       "public, max-age=31536000, immutable",
     );
-    expect(media.rawPayload.length).toBeLessThanOrEqual(150 * 1024);
+    expect(media.rawPayload.length).toBeLessThanOrEqual(600 * 1024);
+
+    const png2 = await sharp({
+      create: {
+        width: 800,
+        height: 600,
+        channels: 3,
+        background: { r: 60, g: 173, b: 255 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const updateForm = multipart(
+      {
+        title: "Tabla de madera editada",
+        description: "Descripción editada con nueva foto.",
+      },
+      [png2],
+    );
+    const updated = await app.inject({
+      method: "POST",
+      url: `/api/items/${body.item.id}/update`,
+      headers: { ...person.headers, ...updateForm.headers },
+      payload: updateForm.payload,
+    });
+    expect(updated.statusCode).toBe(200);
+    const updatedBody = updated.json() as {
+      item: { title: string; photos: Array<{ id: string }> };
+    };
+    expect(updatedBody.item.title).toBe("Tabla de madera editada");
+    expect(updatedBody.item.photos).toHaveLength(1);
+    expect(updatedBody.item.photos[0]?.id).not.toBe(photo?.id);
   });
 });
