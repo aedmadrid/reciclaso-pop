@@ -234,12 +234,14 @@ export default function PublicarScreen() {
 
     if (desktopView) {
       return (
-        <DesktopPage maxWidth={720}>
-          <DesktopHeading
-            subtitle="Publicar material es solo para personas con sesión de VerificASO."
-            title="Publicar"
-          />
-          <View>{anonymousBody}</View>
+        <DesktopPage>
+          <View style={desktopStyles.narrow}>
+            <DesktopHeading
+              subtitle="Publicar material es solo para personas con sesión de VerificASO."
+              title="Publicar"
+            />
+            <View>{anonymousBody}</View>
+          </View>
         </DesktopPage>
       );
     }
@@ -380,12 +382,14 @@ export default function PublicarScreen() {
 
   if (desktopView) {
     return (
-      <DesktopPage maxWidth={720}>
-        <DesktopHeading
-          subtitle="Cuenta qué material publicas. Las fotos se reducen antes de subirlas."
-          title="Publicar material"
-        />
-        {form}
+      <DesktopPage>
+        <View style={desktopStyles.narrow}>
+          <DesktopHeading
+            subtitle="Cuenta qué material publicas. Las fotos se reducen antes de subirlas."
+            title="Publicar material"
+          />
+          {form}
+        </View>
       </DesktopPage>
     );
   }
@@ -402,6 +406,12 @@ export default function PublicarScreen() {
 }
 
 const desktopStyles = StyleSheet.create({
+  narrow: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    gap: 20,
+  },
   card: {
     borderRadius: 12,
   },

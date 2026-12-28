@@ -98,12 +98,14 @@ export default function PerfilScreen() {
 
     if (desktopView) {
       return (
-        <DesktopPage maxWidth={720}>
-          <DesktopHeading
-            subtitle="Tu perfil y tus materiales publicados."
-            title="Perfil"
-          />
-          <View>{anonymousBody}</View>
+        <DesktopPage>
+          <View style={styles.dNarrow}>
+            <DesktopHeading
+              subtitle="Tu perfil y tus materiales publicados."
+              title="Perfil"
+            />
+            <View>{anonymousBody}</View>
+          </View>
         </DesktopPage>
       );
     }
@@ -471,6 +473,12 @@ const styles = StyleSheet.create({
   error: {
     ...typography.caption,
     color: colors.rojo,
+  },
+  dNarrow: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    gap: 20,
   },
   dColumns: {
     flexDirection: "row",

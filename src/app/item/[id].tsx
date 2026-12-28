@@ -134,7 +134,7 @@ export default function ItemScreen() {
 
   if (desktopView) {
     return (
-      <DesktopPage maxWidth={1100}>
+      <DesktopPage>
         <View style={d.topRow}>
           <Button
             icon={
