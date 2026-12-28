@@ -143,8 +143,6 @@ export default function ItemScreen() {
             <Text style={d.crumbLink}>Inicio</Text>
           </Pressable>
           <Text style={d.crumbSep}>/</Text>
-          <Text style={d.crumb}>Materiales</Text>
-          <Text style={d.crumbSep}>/</Text>
           <Text numberOfLines={1} style={d.crumbCurrent}>
             {item?.title ?? "Material"}
           </Text>
