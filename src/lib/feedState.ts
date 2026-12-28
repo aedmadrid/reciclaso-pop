@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Item } from "./types";
 
-export type StatusFilter = "todos" | "disponible" | "regalado";
+export type StatusFilter = "todos" | "disponible" | "regalado" | "favoritos";
 export type SortOrder = "recientes" | "antiguos";
 
 export interface FeedUiState {
@@ -74,10 +74,16 @@ function normalize(value: string): string {
 export function applyFeedFilters(
   items: Item[],
   ui: FeedUiState,
+  favoriteIds: string[] = [],
 ): Item[] {
   const needle = normalize(ui.query);
+  const favorites = new Set(favoriteIds);
   const filtered = items.filter((item) => {
-    if (ui.status !== "todos" && item.status !== ui.status) return false;
+    if (ui.status === "favoritos") {
+      if (!favorites.has(item.id)) return false;
+    } else if (ui.status !== "todos" && item.status !== ui.status) {
+      return false;
+    }
     if (!needle) return true;
     const haystack = normalize(
       [

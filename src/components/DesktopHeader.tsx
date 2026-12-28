@@ -17,6 +17,7 @@ import { desktop } from "../theme/desktop";
 const FILTERS: Array<{ key: StatusFilter; label: string }> = [
   { key: "disponible", label: "Disponibles" },
   { key: "regalado", label: "Ya entregados" },
+  { key: "favoritos", label: "Mis favoritos" },
 ];
 
 /** Cabecera blanca tipo Wallapop: marca, buscador y acciones. */
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
   outlineButton: {
     height: 44,
     borderRadius: 999,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.negro,
     paddingHorizontal: 18,
     flexDirection: "row",

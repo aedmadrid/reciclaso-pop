@@ -17,6 +17,7 @@ import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
 import { Spinner } from "../../components/Spinner";
 import { feedUi, applyFeedFilters, useFeedUi } from "../../lib/feedState";
+import { useFavorites } from "../../lib/favorites";
 import { useDesktop } from "../../lib/responsive";
 import { useFeedData } from "../../lib/useFeedData";
 import { colors, space, typography } from "../../theme/tokens";
@@ -145,7 +146,8 @@ function DesktopFeed() {
     loadMore,
   } = useFeedData();
   const ui = useFeedUi();
-  const filtered = applyFeedFilters(items, ui);
+  const { ids: favoriteIds } = useFavorites();
+  const filtered = applyFeedFilters(items, ui, favoriteIds);
 
   const gap = 20;
   const available = Math.max(320, Math.min(width, desktop.maxWidth) - desktop.pagePadding * 2);
@@ -160,6 +162,14 @@ function DesktopFeed() {
       action={<Button label="Reintentar" onPress={() => void load("initial")} />}
       description={error}
       title="No se pudo cargar el feed"
+    />
+  ) : ui.status === "favoritos" && favoriteIds.length === 0 ? (
+    <EmptyState
+      action={
+        <Button label="Ver disponibles" onPress={() => feedUi.reset()} />
+      }
+      description="Pulsa el corazón de un material para guardarlo aquí."
+      title="Todavía no tienes favoritos"
     />
   ) : hasFilter ? (
     <EmptyState

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { mediaUrl } from "../lib/api";
+import { useFavorites } from "../lib/favorites";
 import type { Photo } from "../lib/types";
 import { colors, fonts } from "../theme/tokens";
 import { desktop } from "../theme/desktop";
@@ -9,14 +10,18 @@ import { desktop } from "../theme/desktop";
 export interface DesktopPhotoGalleryProps {
   photos: Photo[];
   title: string;
+  itemId: string;
 }
 
 /** Galería grande del detalle: foto cuadrada, flechas, contador y corazones. */
 export function DesktopPhotoGallery({
   photos,
   title,
+  itemId,
 }: DesktopPhotoGalleryProps) {
   const [index, setIndex] = useState(0);
+  const { isFavorite, toggle } = useFavorites();
+  const favorite = isFavorite(itemId);
   const total = photos.length;
   const photo = photos[Math.min(index, total - 1)];
 
@@ -75,9 +80,22 @@ export function DesktopPhotoGallery({
         </>
       ) : null}
 
-      <View style={styles.heart}>
-        <MaterialIcons color={colors.negro} name="favorite-border" size={20} />
-      </View>
+      <Pressable
+        accessibilityLabel={
+          favorite
+            ? "Quitar de favoritos"
+            : "Añadir a favoritos"
+        }
+        accessibilityRole="button"
+        onPress={() => toggle(itemId)}
+        style={styles.heart}
+      >
+        <MaterialIcons
+          color={favorite ? colors.rojo : colors.negro}
+          name={favorite ? "favorite" : "favorite-border"}
+          size={20}
+        />
+      </Pressable>
 
       {total > 1 ? (
         <View style={styles.thumbs}>

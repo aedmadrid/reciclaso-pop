@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { mediaUrl } from "../lib/api";
+import { useFavorites } from "../lib/favorites";
 import { relativeTime } from "../lib/time";
 import type { Item } from "../lib/types";
 import { colors, fonts } from "../theme/tokens";
@@ -42,6 +43,8 @@ export function DesktopItemCard({
   const time = relativeTime(item.created_at);
   const meta = [name, time].filter(Boolean).join(" · ") || "ReciclASO POP";
   const gifted = item.status === "regalado";
+  const { isFavorite, toggle } = useFavorites();
+  const favorite = isFavorite(item.id);
 
   return (
     <View style={style}>
@@ -81,13 +84,25 @@ export function DesktopItemCard({
             </View>
           )}
 
-          <View style={styles.heart}>
+          <Pressable
+            accessibilityLabel={
+              favorite
+                ? `Quitar ${item.title} de favoritos`
+                : `Añadir ${item.title} a favoritos`
+            }
+            accessibilityRole="button"
+            onPress={(event) => {
+              event.stopPropagation?.();
+              toggle(item.id);
+            }}
+            style={styles.heart}
+          >
             <MaterialIcons
-              color={colors.negro}
-              name="favorite-border"
+              color={favorite ? colors.rojo : colors.negro}
+              name={favorite ? "favorite" : "favorite-border"}
               size={18}
             />
-          </View>
+          </Pressable>
         </View>
 
         <View style={styles.textWrap}>

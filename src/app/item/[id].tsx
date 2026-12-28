@@ -161,7 +161,11 @@ export default function ItemScreen() {
         {item ? (
           <View style={d.columns}>
             <View style={d.left}>
-              <DesktopPhotoGallery photos={item.photos} title={item.title} />
+              <DesktopPhotoGallery
+                itemId={item.id}
+                photos={item.photos}
+                title={item.title}
+              />
 
               <View style={d.descriptionBlock}>
                 <Text style={d.sectionTitle}>Descripción</Text>
