@@ -135,17 +135,23 @@ export default function ItemScreen() {
   if (desktopView) {
     return (
       <DesktopPage maxWidth={1100}>
-        <View style={d.breadcrumb}>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.navigate("/")}
-          >
-            <Text style={d.crumbLink}>Inicio</Text>
-          </Pressable>
-          <Text style={d.crumbSep}>/</Text>
-          <Text numberOfLines={1} style={d.crumbCurrent}>
-            {item?.title ?? "Material"}
-          </Text>
+        <View style={d.topRow}>
+          <Button
+            icon={
+              <MaterialIcons
+                color={colors.gris5}
+                name="arrow-back"
+                size={20}
+              />
+            }
+            label="Volver"
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.navigate("/");
+            }}
+            style={d.backButton}
+            variant="ghost"
+          />
         </View>
 
         {loading ? <Spinner label="Cargando material…" padded /> : null}
@@ -510,33 +516,15 @@ const styles = StyleSheet.create({
 });
 
 const d = StyleSheet.create({
-  breadcrumb: {
+  topRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flexWrap: "wrap",
   },
-  crumbLink: {
-    fontFamily: fonts.main,
-    fontSize: 13,
-    color: colors.negro,
-    textDecorationLine: "underline",
-  },
-  crumb: {
-    fontFamily: fonts.main,
-    fontSize: 13,
-    color: colors.gris4,
-  },
-  crumbSep: {
-    fontFamily: fonts.main,
-    fontSize: 13,
-    color: colors.gris3,
-  },
-  crumbCurrent: {
-    fontFamily: fonts.main,
-    fontSize: 13,
-    color: colors.gris4,
-    flexShrink: 1,
+  backButton: {
+    alignSelf: "flex-start",
+    minHeight: 40,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 999,
   },
   columns: {
     flexDirection: "row",
