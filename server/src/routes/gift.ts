@@ -11,6 +11,7 @@ import type { ItemRow } from "../models.js";
 import { isUuid } from "../pagination.js";
 import { parseReceiver } from "../validation.js";
 import { moveGiftKarma } from "../verificaso.js";
+import { localKarmaForSub } from "../localKarma.js";
 
 type LockedItem = Pick<
   ItemRow,
@@ -57,12 +58,41 @@ export async function registerGiftRoutes(
       if (candidate.status === "regalado") throw errors.yaRegalado();
       if (candidate.status !== "disponible") throw errors.itemNoEncontrado();
 
-      const gift = await moveGiftKarma(
-        config,
-        sha256Hex(rawToken),
-        request.params.id,
-        receiver.value,
-      );
+      let gift;
+      if (config.localKarma) {
+        const receiverRow =
+          receiver.kind === "sub"
+            ? await pool.query<{ sub: string; username: string | null }>(
+                "select sub, username from users where sub = $1 limit 1",
+                [receiver.value],
+              )
+            : await pool.query<{ sub: string; username: string | null }>(
+                "select sub, username from users where lower(username) = lower($1) limit 1",
+                [receiver.value],
+              );
+        const rec = receiverRow.rows[0];
+        if (!rec) throw errors.receptorDesconocido();
+        if (rec.sub === identity.sub) throw errors.autoregalo();
+        const inserted = await pool.query(
+          `insert into karma_events (item_id, giver_sub, receiver_sub)
+           values ($1, $2, $3)
+           on conflict (item_id) do nothing`,
+          [request.params.id, identity.sub, rec.sub],
+        );
+        gift = {
+          ok: true as const,
+          moved: (inserted.rowCount ?? 0) > 0,
+          giver: await localKarmaForSub(pool, identity.sub),
+          receiver: { user_id: rec.sub, username: rec.username },
+        };
+      } else {
+        gift = await moveGiftKarma(
+          config,
+          sha256Hex(rawToken),
+          request.params.id,
+          receiver.value,
+        );
+      }
       if (!gift.ok) {
         if (gift.code === "receptor_desconocido") throw errors.receptorDesconocido();
         if (gift.code === "autoregalo") throw errors.autoregalo();

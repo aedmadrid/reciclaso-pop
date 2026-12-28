@@ -16,6 +16,7 @@ export interface AppConfig {
   oauthClientSecret: string;
   verificasoSupabaseUrl: string;
   verificasoAnonKey: string;
+  localKarma: boolean;
 }
 
 function positiveInt(raw: string | undefined, fallback: number): number {
@@ -56,5 +57,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
           "https://ibvlczkyeazkrgohlprm.supabase.co",
       ),
     verificasoAnonKey: env.VERIFICASO_ANON_KEY?.trim() || "",
+    localKarma: env.LOCAL_KARMA?.trim() === "1",
   };
 }
