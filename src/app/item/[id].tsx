@@ -26,7 +26,7 @@ import {
   retireItem,
 } from "../../lib/api";
 import { isAppMode } from "../../lib/appMode";
-import { openInAppOr } from "../../lib/nativeLink";
+import { openInAppOr, postNativeMessage } from "../../lib/nativeLink";
 import { confirmAction } from "../../lib/confirm";
 import { useDesktop } from "../../lib/responsive";
 import { relativeTime } from "../../lib/time";
@@ -117,6 +117,19 @@ export default function ItemScreen() {
     },
     [load],
   );
+
+  const openGift = useCallback(() => {
+    if (!item) return;
+    if (isAppMode()) {
+      postNativeMessage({
+        type: "reciclaso-gift",
+        itemId: item.id,
+        title: item.title,
+      });
+      return;
+    }
+    setGiftOpen(true);
+  }, [item]);
 
   const author = item?.author;
   const authorName =
@@ -305,6 +318,8 @@ export default function ItemScreen() {
                 photos={item.photos}
                 shareUrl={siteUrl(`/item/${item.id}`)}
                 title={item.title}
+                isMine={isMine}
+                onEdit={() => router.push(`/publicar?edit=${encodeURIComponent(item.id)}` as never)}
               />
 
               <View style={d.descriptionBlock}>
@@ -341,7 +356,7 @@ export default function ItemScreen() {
                         />
                       }
                       label="Entregar"
-                      onPress={() => setGiftOpen(true)}
+                      onPress={openGift}
                       style={d.pillButton}
                     />
                     <Button
@@ -527,6 +542,8 @@ export default function ItemScreen() {
               photos={item.photos}
               shareUrl={siteUrl(`/item/${item.id}`)}
               title={item.title}
+              isMine={isMine}
+              onEdit={() => router.push(`/publicar?edit=${encodeURIComponent(item.id)}` as never)}
             />
 
             <View style={d.card}>
@@ -553,7 +570,7 @@ export default function ItemScreen() {
                       />
                     }
                     label="Entregar"
-                    onPress={() => setGiftOpen(true)}
+                    onPress={openGift}
                   />
                   <Button
                     disabled={busy}

@@ -24,6 +24,8 @@ export interface DesktopItemCardProps {
   style?: StyleProp<ViewStyle>;
   /** Solo en la lista de admin: nº de reportes a mostrar arriba. */
   reportCount?: number;
+  isMine?: boolean;
+  onEdit?: () => void;
 }
 
 function authorName(item: Item): string | null {
@@ -40,6 +42,8 @@ export function DesktopItemCard({
   showAuthor = true,
   style,
   reportCount,
+  isMine = false,
+  onEdit,
 }: DesktopItemCardProps) {
   const first = item.photos[0];
   const name = showAuthor ? authorName(item) : null;
@@ -94,25 +98,39 @@ export function DesktopItemCard({
             </View>
           )}
 
-          <Pressable
-            accessibilityLabel={
-              favorite
-                ? `Quitar ${item.title} de favoritos`
-                : `Añadir ${item.title} a favoritos`
-            }
-            accessibilityRole="button"
-            onPress={(event) => {
-              event.stopPropagation?.();
-              toggle(item.id);
-            }}
-            style={styles.heart}
-          >
-            <MaterialIcons
-              color={favorite ? colors.rojo : colors.negro}
-              name={favorite ? "favorite" : "favorite-border"}
-              size={18}
-            />
-          </Pressable>
+          {isMine ? (
+            <Pressable
+              accessibilityLabel={`Editar ${item.title}`}
+              accessibilityRole="button"
+              onPress={(event) => {
+                event.stopPropagation?.();
+                onEdit?.();
+              }}
+              style={styles.heart}
+            >
+              <MaterialIcons color={colors.negro} name="edit" size={18} />
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityLabel={
+                favorite
+                  ? `Quitar ${item.title} de favoritos`
+                  : `Añadir ${item.title} a favoritos`
+              }
+              accessibilityRole="button"
+              onPress={(event) => {
+                event.stopPropagation?.();
+                toggle(item.id);
+              }}
+              style={styles.heart}
+            >
+              <MaterialIcons
+                color={favorite ? colors.rojo : colors.negro}
+                name={favorite ? "favorite" : "favorite-border"}
+                size={18}
+              />
+            </Pressable>
+          )}
         </View>
 
         <View style={styles.textWrap}>

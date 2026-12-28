@@ -9,7 +9,7 @@ import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { ApiError, deleteItem, messageForError } from "../../lib/api";
 import { isAppMode } from "../../lib/appMode";
-import { openInAppOr } from "../../lib/nativeLink";
+import { openInAppOr, postNativeMessage } from "../../lib/nativeLink";
 import { confirmAction } from "../../lib/confirm";
 import { useDesktop } from "../../lib/responsive";
 import { openPublishDialog } from "../../lib/publishState";
@@ -75,6 +75,18 @@ export default function PerfilScreen() {
     } catch (refreshError) {
       setError(messageForError(refreshError));
     }
+  }, []);
+
+  const openGift = useCallback((item: Item) => {
+    if (isAppMode()) {
+      postNativeMessage({
+        type: "reciclaso-gift",
+        itemId: item.id,
+        title: item.title,
+      });
+      return;
+    }
+    setGiftItem(item);
   }, []);
 
   const logout = useCallback(async () => {
@@ -171,7 +183,7 @@ export default function PerfilScreen() {
             />
           }
           label="Entregar"
-          onPress={() => setGiftItem(item)}
+          onPress={() => openGift(item)}
           style={styles.cardAction}
         />
         <Button
@@ -375,7 +387,7 @@ export default function PerfilScreen() {
                           />
                         }
                         label="Entregar"
-                        onPress={() => setGiftItem(item)}
+                        onPress={() => openGift(item)}
                         style={styles.flex}
                       />
                       <Button

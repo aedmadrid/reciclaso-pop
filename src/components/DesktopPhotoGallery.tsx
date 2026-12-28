@@ -13,6 +13,8 @@ export interface DesktopPhotoGalleryProps {
   title: string;
   itemId: string;
   shareUrl?: string;
+  isMine?: boolean;
+  onEdit?: () => void;
 }
 
 /** Galería grande del detalle: foto cuadrada, flechas, contador y corazones. */
@@ -21,6 +23,8 @@ export function DesktopPhotoGallery({
   title,
   itemId,
   shareUrl,
+  isMine = false,
+  onEdit,
 }: DesktopPhotoGalleryProps) {
   const [index, setIndex] = useState(0);
   const { isFavorite, toggle } = useFavorites();
@@ -93,22 +97,33 @@ export function DesktopPhotoGallery({
         ) : null}
 
         <View style={styles.galleryActions}>
-          <Pressable
-            accessibilityLabel={
-              favorite
-                ? "Quitar de favoritos"
-                : "Añadir a favoritos"
-            }
-            accessibilityRole="button"
-            onPress={() => toggle(itemId)}
-            style={styles.heart}
-          >
-            <MaterialIcons
-              color={favorite ? colors.rojo : colors.negro}
-              name={favorite ? "favorite" : "favorite-border"}
-              size={20}
-            />
-          </Pressable>
+          {isMine ? (
+            <Pressable
+              accessibilityLabel="Editar anuncio"
+              accessibilityRole="button"
+              onPress={onEdit}
+              style={styles.heart}
+            >
+              <MaterialIcons color={colors.negro} name="edit" size={20} />
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityLabel={
+                favorite
+                  ? "Quitar de favoritos"
+                  : "Añadir a favoritos"
+              }
+              accessibilityRole="button"
+              onPress={() => toggle(itemId)}
+              style={styles.heart}
+            >
+              <MaterialIcons
+                color={favorite ? colors.rojo : colors.negro}
+                name={favorite ? "favorite" : "favorite-border"}
+                size={20}
+              />
+            </Pressable>
+          )}
           {shareUrl ? (
             <ShareButton
               iconOnly

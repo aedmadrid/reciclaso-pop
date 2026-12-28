@@ -310,6 +310,8 @@ function MobileFeed() {
         renderItem={({ item }) => (
           <DesktopItemCard
             item={item}
+            isMine={Boolean(me?.username && item.author?.username && me.username.toLowerCase() === item.author.username.toLowerCase())}
+            onEdit={() => router.push(`/publicar?edit=${encodeURIComponent(item.id)}` as never)}
             onPress={() =>
               router.push({
                 pathname: "/item/[id]",
@@ -423,6 +425,8 @@ function DesktopFeed() {
           renderItem={({ item }) => (
             <DesktopItemCard
               item={item}
+              isMine={Boolean(me?.username && item.author?.username && me.username.toLowerCase() === item.author.username.toLowerCase())}
+              onEdit={() => router.push(`/publicar?edit=${encodeURIComponent(item.id)}` as never)}
               onPress={() =>
                 router.push({
                   pathname: "/item/[id]",

@@ -18,6 +18,39 @@ export async function registerPeopleRoutes(
 ): Promise<void> {
   const { pool, config } = ctx;
 
+  /**
+   * GET /api/people?q=... — búsqueda de personas para entregar un reciclaje.
+   * Requiere sesión. Búsqueda parcial (no coincidencia exacta).
+   */
+  app.get<{ Querystring: { q?: string } }>(
+    "/api/people",
+    async (request) => {
+      await requireIdentity(request, pool, config);
+      const q = String(request.query.q ?? "")
+        .trim()
+        .replace(/^@+/, "")
+        .toLowerCase();
+      if (q.length < 1) return { users: [] };
+      const like = `%${q.replace(/[%_]/g, "\\$&")}%`;
+      const result = await pool.query<{
+        username: string;
+        display_name: string | null;
+        avatar_url: string | null;
+      }>(
+        `select username, display_name, avatar_url
+           from users
+          where username is not null and btrim(username) <> ''
+            and (lower(username) like $1 escape '\\' or lower(coalesce(display_name, '')) like $1 escape '\\')
+          order by (lower(username) = $2) desc,
+                   (lower(username) like $3 escape '\\') desc,
+                   lower(username) asc
+          limit 20`,
+        [like, q, `${q.replace(/[%_]/g, "\\$&")}%`],
+      );
+      return { users: result.rows };
+    },
+  );
+
   /** GET /api/me — identidad de VerificASO + su karma + mis materiales. */
   app.get("/api/me", async (request) => {
     const identity = await requireIdentity(request, pool, config);
