@@ -796,17 +796,17 @@ const d = StyleSheet.create({
   columns: {
     flexDirection: "row",
     alignItems: "flex-start",
-    justifyContent: "center",
     gap: 24,
   },
   left: {
-    flex: 1,
-    maxWidth: 640,
+    flex: 1.35,
+    maxWidth: 680,
     gap: 16,
     minWidth: 0,
   },
   right: {
-    width: 374,
+    flex: 1,
+    minWidth: 374,
     gap: 14,
   },
   chipsRow: {
