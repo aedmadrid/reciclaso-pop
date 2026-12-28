@@ -8,6 +8,8 @@ export interface ContactAnchor {
 export interface ContactTarget {
   username: string;
   anchor?: ContactAnchor;
+  /** Mensaje prellenado (p. ej. «Hola, estoy interesado en …»). */
+  message?: string;
 }
 
 let current: ContactTarget | null = null;
@@ -25,8 +27,9 @@ function subscribe(listener: () => void): () => void {
 export function openContactDialog(
   username: string,
   anchor?: ContactAnchor,
+  message?: string,
 ): void {
-  current = { username, anchor };
+  current = { username, anchor, message };
   emit();
 }
 

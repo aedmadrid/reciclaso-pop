@@ -54,7 +54,7 @@ export function ContactDialog() {
 
   const username = target.username;
   const handle = `@${username}`;
-  const deepLink = chatDeepLink(username);
+  const deepLink = chatDeepLink(username, target.message);
 
   if (desktopView) {
     const panelWidth = 400;

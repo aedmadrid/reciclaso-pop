@@ -12,6 +12,19 @@ export default function PublicarScreen() {
   const desktopView = useDesktop();
 
   const onPublished = (itemId: string) => {
+    if (typeof window !== "undefined") {
+      const bridge = (
+        window as unknown as {
+          ReactNativeWebView?: { postMessage?: (data: string) => void };
+        }
+      ).ReactNativeWebView;
+      if (bridge?.postMessage) {
+        bridge.postMessage(
+          JSON.stringify({ type: "reciclaso-published", id: itemId }),
+        );
+        return;
+      }
+    }
     router.push({ pathname: "/item/[id]", params: { id: itemId } });
   };
 

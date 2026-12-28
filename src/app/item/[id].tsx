@@ -12,10 +12,10 @@ import { DesktopPhotoGallery } from "../../components/DesktopPhotoGallery";
 import { ShareButton, siteUrl } from "../../components/ShareButton";
 import { EmptyState } from "../../components/EmptyState";
 import { GiftSheet } from "../../components/GiftSheet";
+import { ItemSkeleton } from "../../components/ItemSkeleton";
 import { PageTitle } from "../../components/PageTitle";
 import { PhotoCarousel } from "../../components/PhotoCarousel";
 import { Screen } from "../../components/Screen";
-import { Spinner } from "../../components/Spinner";
 import {
   ApiError,
   deleteItem,
@@ -287,7 +287,7 @@ export default function ItemScreen() {
           />
         </View>
 
-        {loading ? <Spinner label="Cargando reciclaje…" padded /> : null}
+        {loading ? <ItemSkeleton desktopView /> : null}
 
         {!loading && error && !item ? (
           <EmptyState
@@ -366,7 +366,10 @@ export default function ItemScreen() {
                 ) : null}
 
                 {canContact && authorUsername ? (
-                  <ContactButton username={authorUsername} />
+                  <ContactButton
+                    itemUrl={siteUrl(`/item/${item.id}`)}
+                    username={authorUsername}
+                  />
                 ) : null}
 
                 {moderationActions}
@@ -507,7 +510,7 @@ export default function ItemScreen() {
           <View style={d.topRow}>{backButton}</View>
         )}
 
-        {loading ? <Spinner label="Cargando reciclaje…" padded /> : null}
+        {loading ? <ItemSkeleton /> : null}
 
         {!loading && error && !item ? (
           <EmptyState
@@ -573,7 +576,10 @@ export default function ItemScreen() {
               ) : null}
 
               {canContact && authorUsername ? (
-                <ContactButton username={authorUsername} />
+                <ContactButton
+                  itemUrl={siteUrl(`/item/${item.id}`)}
+                  username={authorUsername}
+                />
               ) : null}
 
               {moderationActions}

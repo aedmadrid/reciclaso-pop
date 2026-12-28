@@ -18,8 +18,104 @@ import { colors, space, typography } from "../theme/tokens";
 
 type Source = "camera" | "library";
 
+interface NativePhotoPayload {
+  name?: string;
+  type?: string;
+  base64?: string;
+}
+
+let pendingNativePick: ((files: File[]) => void) | null = null;
+
+function nativeBridge():
+  | { postMessage?: (data: string) => void }
+  | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (
+    window as unknown as {
+      ReactNativeWebView?: { postMessage?: (data: string) => void };
+    }
+  ).ReactNativeWebView;
+}
+
+function base64ToFile(item: NativePhotoPayload): File | null {
+  if (typeof item?.base64 !== "string" || !item.base64) return null;
+  const binary = atob(item.base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const type =
+    typeof item.type === "string" && item.type ? item.type : "image/jpeg";
+  const extension = type.includes("png")
+    ? "png"
+    : type.includes("webp")
+      ? "webp"
+      : "jpg";
+  const rawName =
+    typeof item.name === "string" && item.name.trim()
+      ? item.name.trim()
+      : `foto.${extension}`;
+  const name = /\.[a-z0-9]+$/i.test(rawName)
+    ? rawName
+    : `${rawName}.${extension}`;
+  return new File([bytes], name, { type });
+}
+
+function installNativePickReceiver(): void {
+  if (typeof window === "undefined") return;
+  const target = window as unknown as {
+    __rsoPhotoPickResult?: (items: NativePhotoPayload[] | null) => void;
+  };
+  target.__rsoPhotoPickResult = (items) => {
+    const finish = pendingNativePick;
+    pendingNativePick = null;
+    if (!finish) return;
+    try {
+      const files = (items ?? [])
+        .map((item) => base64ToFile(item))
+        .filter((file): file is File => file !== null);
+      finish(files);
+    } catch {
+      finish([]);
+    }
+  };
+}
+
+/**
+ * En el webview de ASO.app el `<input type="file">` de WKWebView no abre el
+ * selector en iOS: pedimos las fotos al puente nativo y recibimos las imágenes
+ * en base64 por `window.__rsoPhotoPickResult`.
+ */
 function chooseFiles(limit: number, source: Source): Promise<File[]> {
   if (typeof document === "undefined") return Promise.resolve([]);
+
+  const rn = nativeBridge();
+  if (rn?.postMessage) {
+    installNativePickReceiver();
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (files: File[]) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        if (pendingNativePick === finish) pendingNativePick = null;
+        resolve(files.slice(0, limit));
+      };
+      const timer = window.setTimeout(() => finish([]), 120000);
+      pendingNativePick = finish;
+      try {
+        rn.postMessage!(
+          JSON.stringify({
+            type: "reciclaso-pick-photos",
+            source,
+            limit,
+          }),
+        );
+      } catch {
+        finish([]);
+      }
+    });
+  }
 
   return new Promise((resolve) => {
     const input = document.createElement("input");

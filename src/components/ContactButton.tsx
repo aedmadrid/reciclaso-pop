@@ -17,14 +17,19 @@ import { colors, fonts } from "../theme/tokens";
 export interface ContactButtonProps {
   username: string;
   label?: string;
+  /** Enlace del reciclaje que se prellena en el primer mensaje. */
+  itemUrl?: string;
   /** `primary` verde (acción principal) o `outline` con borde. */
   tone?: "primary" | "outline";
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-export function chatDeepLink(username: string): string {
-  return `asoapp://chat/user/${encodeURIComponent(username)}`;
+export function chatDeepLink(username: string, text?: string): string {
+  const base = `asoapp://chat/user/${encodeURIComponent(username)}`;
+  return text && text.trim()
+    ? `${base}?text=${encodeURIComponent(text)}`
+    : base;
 }
 
 /**
@@ -38,12 +43,16 @@ export function chatDeepLink(username: string): string {
 export function ContactButton({
   username,
   label = "Contactar",
+  itemUrl,
   tone = "primary",
   compact = false,
   style,
 }: ContactButtonProps) {
   const appMode = useAppMode();
-  const uri = chatDeepLink(username);
+  const message = itemUrl
+    ? `Hola, estoy interesado en ${itemUrl}`
+    : undefined;
+  const uri = chatDeepLink(username, message);
   const primary = tone === "primary";
 
   if (Platform.OS === "web" && appMode) {
@@ -96,7 +105,7 @@ export function ContactButton({
         typeof native?.pageY === "number"
           ? { x: native.pageX, y: native.pageY }
           : undefined;
-      openContactDialog(username, anchor);
+      openContactDialog(username, anchor, message);
       return;
     }
     void Linking.openURL(uri);
