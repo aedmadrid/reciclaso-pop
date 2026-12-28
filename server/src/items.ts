@@ -113,7 +113,13 @@ export async function countReports(
 /** Lista de materiales reportados (solo para admins), de más a menos reportes. */
 export async function listReportedItems(pool: DbPool): Promise<ApiItem[]> {
   const result = await pool.query<ItemRow & { reports_count: number }>(
-    `${ITEM_SELECT}
+    `select
+       i.id, i.author_sub, i.title, i.description, i.status,
+       i.receiver_sub, i.gifted_at, i.deleted_at, i.created_at,
+       p.username, p.display_name, p.avatar_url,
+       r.reports_count
+     from items i
+     join users p on p.sub = i.author_sub
      join (
        select item_id, count(*)::int as reports_count
          from item_reports
