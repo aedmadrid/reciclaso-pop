@@ -9,13 +9,8 @@ import {
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, fonts } from "../theme/tokens";
 
-export function siteUrl(path: string): string {
-  const origin =
-    typeof window !== "undefined" && window.location?.origin
-      ? window.location.origin
-      : "https://reciclaso.aedm.org.es";
-  return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
-}
+export { siteUrl } from "../lib/nativeLink";
+import { siteUrl } from "../lib/nativeLink";
 
 export interface ShareButtonProps {
   url: string;

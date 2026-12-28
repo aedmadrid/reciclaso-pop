@@ -26,6 +26,7 @@ import {
   retireItem,
 } from "../../lib/api";
 import { isAppMode } from "../../lib/appMode";
+import { openInAppOr } from "../../lib/nativeLink";
 import { confirmAction } from "../../lib/confirm";
 import { useDesktop } from "../../lib/responsive";
 import { relativeTime } from "../../lib/time";
@@ -422,10 +423,14 @@ export default function ItemScreen() {
                       <Button
                         label="Ver perfil público"
                         onPress={() =>
-                          router.push({
-                            pathname: "/persona/[username]",
-                            params: { username: author.username as string },
-                          })
+                          openInAppOr(
+                            `/persona/${encodeURIComponent(author.username as string)}`,
+                            () =>
+                              router.push({
+                                pathname: "/persona/[username]",
+                                params: { username: author.username as string },
+                              }),
+                          )
                         }
                         style={d.profileButton}
                         textStyle={d.profileButtonText}
@@ -620,10 +625,14 @@ export default function ItemScreen() {
                     <Button
                       label="Ver perfil público"
                       onPress={() =>
-                        router.push({
-                          pathname: "/persona/[username]",
-                          params: { username: author.username as string },
-                        })
+                        openInAppOr(
+                          `/persona/${encodeURIComponent(author.username as string)}`,
+                          () =>
+                            router.push({
+                              pathname: "/persona/[username]",
+                              params: { username: author.username as string },
+                            }),
+                        )
                       }
                       style={d.profileButton}
                       textStyle={d.profileButtonText}

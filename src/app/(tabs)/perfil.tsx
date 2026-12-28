@@ -9,6 +9,7 @@ import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { ApiError, deleteItem, messageForError } from "../../lib/api";
 import { isAppMode } from "../../lib/appMode";
+import { openInAppOr } from "../../lib/nativeLink";
 import { confirmAction } from "../../lib/confirm";
 import { useDesktop } from "../../lib/responsive";
 import { openPublishDialog } from "../../lib/publishState";
@@ -234,10 +235,14 @@ export default function PerfilScreen() {
               <Button
                 label="Ver mi perfil público"
                 onPress={() =>
-                  router.push({
-                    pathname: "/persona/[username]",
-                    params: { username: me.username as string },
-                  })
+                  openInAppOr(
+                    `/persona/${encodeURIComponent(me.username as string)}`,
+                    () =>
+                      router.push({
+                        pathname: "/persona/[username]",
+                        params: { username: me.username as string },
+                      }),
+                  )
                 }
                 style={styles.dPill}
                 variant="secondary"
@@ -406,10 +411,14 @@ export default function PerfilScreen() {
           <Button
             label="Ver mi perfil público"
             onPress={() =>
-              router.push({
-                pathname: "/persona/[username]",
-                params: { username: me.username as string },
-              })
+              openInAppOr(
+                `/persona/${encodeURIComponent(me.username as string)}`,
+                () =>
+                  router.push({
+                    pathname: "/persona/[username]",
+                    params: { username: me.username as string },
+                  }),
+              )
             }
             variant="secondary"
           />
