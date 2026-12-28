@@ -20,6 +20,8 @@ import {
   deleteItem,
   getItem,
   messageForError,
+  reportItem,
+  retireItem,
 } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useDesktop } from "../../lib/responsive";
@@ -45,6 +47,9 @@ export default function ItemScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reported, setReported] = useState(false);
+  const [retireBusy, setRetireBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) {
@@ -55,6 +60,7 @@ export default function ItemScreen() {
 
     setLoading(true);
     setError(null);
+    setReported(false);
     try {
       setItem(await getItem(id));
     } catch (loadError) {
@@ -120,6 +126,90 @@ export default function ItemScreen() {
       item &&
       item.status === "disponible",
   );
+
+  const report = useCallback(async () => {
+    if (!item) return;
+    const confirmed = await confirmAction(
+      "Reportar material",
+      `¿Reportar «${item.title}»? Lo revisará un administrador.`,
+      "Reportar",
+    );
+    if (!confirmed) return;
+    setReportBusy(true);
+    setError(null);
+    try {
+      await reportItem(item.id);
+      setReported(true);
+    } catch (reportError) {
+      setError(messageForError(reportError));
+    } finally {
+      setReportBusy(false);
+    }
+  }, [item]);
+
+  const retire = useCallback(async () => {
+    if (!item) return;
+    const confirmed = await confirmAction(
+      "Retirar producto",
+      `Vas a retirar «${item.title}». Dejará de aparecer en el feed.`,
+      "Retirar",
+    );
+    if (!confirmed) return;
+    setRetireBusy(true);
+    setError(null);
+    try {
+      await retireItem(item.id);
+      await refreshSession().catch(() => undefined);
+      router.navigate("/");
+    } catch (retireError) {
+      setError(messageForError(retireError));
+    } finally {
+      setRetireBusy(false);
+    }
+  }, [item, router]);
+
+  const moderationActions = item ? (
+    <>
+      {me?.is_admin && (item.reports_count ?? 0) > 0 ? (
+        <>
+          <Text style={d.muted}>
+            Reportes recibidos: {item.reports_count}
+          </Text>
+          <Button
+            disabled={retireBusy}
+            icon={
+              <MaterialIcons
+                color={colors.rojo}
+                name="delete-outline"
+                size={20}
+              />
+            }
+            label="Retirar producto"
+            loading={retireBusy}
+            onPress={() => {
+              void retire();
+            }}
+            style={d.pillButton}
+            textStyle={d.danger}
+            variant="ghost"
+          />
+        </>
+      ) : null}
+      {me && !isMine ? (
+        <Button
+          disabled={reportBusy || reported}
+          label={reported ? "Reportado" : "Reportar"}
+          loading={reportBusy}
+          onPress={() => {
+            void report();
+          }}
+          style={d.pillButton}
+          textStyle={d.reportText}
+          variant="ghost"
+        />
+      ) : null}
+    </>
+  ) : null;
 
   const giftSheet = (
     <GiftSheet
@@ -234,6 +324,8 @@ export default function ItemScreen() {
                 {canContact && authorUsername ? (
                   <ContactButton username={authorUsername} />
                 ) : null}
+
+                {moderationActions}
 
                 {!me ? (
                   <Button
@@ -432,6 +524,8 @@ export default function ItemScreen() {
               {canContact && authorUsername ? (
                 <ContactButton username={authorUsername} />
               ) : null}
+
+              {moderationActions}
 
               {!me ? (
                 <Button
@@ -715,6 +809,10 @@ const d = StyleSheet.create({
   },
   danger: {
     color: colors.rojo,
+  },
+  reportText: {
+    color: colors.gris4,
+    fontWeight: "600",
   },
   muted: {
     fontFamily: fonts.main,

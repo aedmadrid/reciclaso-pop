@@ -241,6 +241,22 @@ as $f$
   ) t;
 $f$;
 
+-- ── ¿Es admin de VerificASO? (para moderar ReciclASO POP) ────────────────────
+create or replace function public.app_reciclaso_is_admin(p_token_hash text)
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'public'
+as $f$
+  select coalesce(bool_or(p.is_admin), false)
+    from public.oauth_tokens t
+    join public.profiles p on p.id = t.user_id
+   where t.token_hash = p_token_hash
+     and t.revoked_at is null
+     and t.expires_at > now();
+$f$;
+
 -- ── Permisos ─────────────────────────────────────────────────────────────────
 revoke all on function public.app_reciclaso_karma_get(text) from public;
 revoke all on function public.app_reciclaso_karma_public(text) from public;
@@ -250,3 +266,5 @@ grant execute on function public.app_reciclaso_karma_public(text) to anon, authe
 grant execute on function public.app_reciclaso_gift(text, uuid, text) to anon, authenticated;
 revoke all on function public.app_reciclaso_karma_top(int) from public;
 grant execute on function public.app_reciclaso_karma_top(int) to anon, authenticated;
+revoke all on function public.app_reciclaso_is_admin(text) from public;
+grant execute on function public.app_reciclaso_is_admin(text) to anon, authenticated;

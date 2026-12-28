@@ -32,6 +32,7 @@ export async function registerPeopleRoutes(
       username: identity.username,
       display_name: identity.display_name,
       avatar_url: identity.avatar_url,
+      is_admin: identity.is_admin === true,
       karma,
       items,
       myItems: items,

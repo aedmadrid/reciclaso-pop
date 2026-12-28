@@ -26,6 +26,7 @@ import { registerItemRoutes } from "./routes/items.js";
 import { registerKarmaTopRoutes } from "./routes/karmaTop.js";
 import { registerMediaRoutes } from "./routes/media.js";
 import { registerPeopleRoutes } from "./routes/people.js";
+import { registerReportRoutes } from "./routes/report.js";
 import { registerRootRoutes } from "./routes/root.js";
 import { isKnownAppRoute, isReservedPath, sendSsr, serveClientAsset } from "./ssr.js";
 
@@ -104,6 +105,7 @@ export async function buildApp(
   await registerGiftRoutes(app, context);
   await registerDeleteRoutes(app, context);
   await registerPeopleRoutes(app, context);
+  await registerReportRoutes(app, context);
   await registerKarmaTopRoutes(app, context);
   await registerMediaRoutes(app, context);
 

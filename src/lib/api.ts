@@ -175,6 +175,26 @@ export function getPerson(username: string): Promise<Person> {
   return request<Person>(personPath(username));
 }
 
+/** POST /api/items/:id/report */
+export function reportItem(
+  id: string,
+  reason?: string,
+): Promise<{ ok: true; reported: true; already: boolean; reports: number }> {
+  return request(`/items/${encodeURIComponent(id)}/report`, jsonInit("POST", reason ? { reason } : {}));
+}
+
+/** GET /api/admin/reported (solo admins) */
+export function getReportedItems(): Promise<{ items: import("./types.ts").Item[] }> {
+  return request("/admin/reported");
+}
+
+/** POST /api/admin/items/:id/retire (solo admins) */
+export function retireItem(id: string): Promise<{ ok: true }> {
+  return request(`/admin/items/${encodeURIComponent(id)}/retire`, {
+    method: "POST",
+  });
+}
+
 /** GET /api/karma/top */
 export function getKarmaTop(
   limit = 20,

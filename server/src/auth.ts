@@ -5,12 +5,14 @@ import type { DbPool } from "./db.js";
 import { errors } from "./errors.js";
 import type { UserRow } from "./models.js";
 import { normalizeUsername } from "./validation.js";
+import { fetchIsAdmin } from "./verificaso.js";
 
 export interface VerificasoIdentity {
   sub: string;
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  is_admin: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -72,7 +74,13 @@ export function normalizeIdentity(payload: unknown): VerificasoIdentity | null {
     asString(record.avatar_url ?? record.picture ?? record.avatar),
   );
 
-  return { sub, username, display_name: displayName, avatar_url: avatarUrl };
+  return {
+    sub,
+    username,
+    display_name: displayName,
+    avatar_url: avatarUrl,
+    is_admin: record.is_admin === true,
+  };
 }
 
 /** `Authorization: Bearer <access_token de VerificASO>` o null. */
@@ -166,6 +174,17 @@ export async function resolveIdentity(
     request.log,
   );
   if (!identity) return null;
+
+  // El userinfo actual no incluye `is_admin` con estos scopes; se consulta la
+  // RPC de VerificASO con el hash del token. Si falla, la identidad sigue
+  // valiendo pero sin permisos de administración.
+  if (!identity.is_admin && config.verificasoAnonKey) {
+    try {
+      identity.is_admin = await fetchIsAdmin(config, sha256Hex(token));
+    } catch (error) {
+      request.log.warn({ err: error }, "No se pudo comprobar si es admin");
+    }
+  }
 
   // El directorio se refresca en cada petición autenticada; si falla, la
   // identidad validada sigue valiendo.

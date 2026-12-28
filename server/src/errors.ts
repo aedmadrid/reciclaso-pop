@@ -27,6 +27,12 @@ export const errors = {
       "no_autorizado",
       "Solo el autor puede realizar esta acción.",
     ),
+  soloAdmin: () =>
+    new AppError(
+      403,
+      "solo_admin",
+      "Solo los administradores de VerificASO pueden hacer esto.",
+    ),
   itemNoEncontrado: () =>
     new AppError(
       404,

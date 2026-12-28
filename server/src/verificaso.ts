@@ -64,6 +64,17 @@ async function callRpc<T>(
   }
 }
 
+/** ¿El token pertenece a un admin de VerificASO? */
+export async function fetchIsAdmin(
+  config: AppConfig,
+  tokenHash: string,
+): Promise<boolean> {
+  const data = await callRpc<boolean>(config, "app_reciclaso_is_admin", {
+    p_token_hash: tokenHash,
+  });
+  return data === true;
+}
+
 /** Ranking público: usuarios con más karma (RPC `app_reciclaso_karma_top`). */
 export async function fetchTopKarma(
   config: AppConfig,

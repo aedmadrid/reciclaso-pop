@@ -18,6 +18,7 @@ import { DesktopHeader } from "../../components/DesktopHeader";
 import { DesktopItemCard } from "../../components/DesktopItemCard";
 import { EmptyState } from "../../components/EmptyState";
 import { KarmaRanking } from "../../components/KarmaRanking";
+import { ReportedItems } from "../../components/ReportedItems";
 import { Screen } from "../../components/Screen";
 import { Spinner } from "../../components/Spinner";
 import {
@@ -72,6 +73,12 @@ function MobileFeed() {
   const displayName = me?.username
     ? `@${me.username}`
     : me?.display_name ?? "Perfil";
+  const filters = me?.is_admin
+    ? [
+        ...MOBILE_FILTERS,
+        { key: "reportados" as StatusFilter, label: "Más reportados" },
+      ]
+    : MOBILE_FILTERS;
 
   const header = (
     <View style={m.header}>
@@ -163,7 +170,7 @@ function MobileFeed() {
         horizontal
         showsHorizontalScrollIndicator={false}
       >
-        {MOBILE_FILTERS.map((filter) => {
+        {filters.map((filter) => {
           const active = ui.status === filter.key;
           return (
             <Pressable
@@ -195,7 +202,7 @@ function MobileFeed() {
     </View>
   );
 
-  if (ui.status === "karma") {
+  if (ui.status === "karma" || ui.status === "reportados") {
     return (
       <Screen edges={["top"]} scroll={false}>
         <ScrollView
@@ -204,7 +211,7 @@ function MobileFeed() {
         >
           {header}
           <View style={m.karmaWrap}>
-            <KarmaRanking />
+            {ui.status === "karma" ? <KarmaRanking /> : <ReportedItems />}
           </View>
         </ScrollView>
       </Screen>
@@ -360,12 +367,12 @@ function DesktopFeed() {
   return (
     <View style={desktopStyles.root}>
       <DesktopHeader />
-      {ui.status === "karma" ? (
+      {ui.status === "karma" || ui.status === "reportados" ? (
         <ScrollView
           contentContainerStyle={desktopStyles.list}
           showsVerticalScrollIndicator={false}
         >
-          <KarmaRanking />
+          {ui.status === "karma" ? <KarmaRanking /> : <ReportedItems />}
         </ScrollView>
       ) : (
         <FlatList

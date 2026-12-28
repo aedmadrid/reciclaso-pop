@@ -3,6 +3,7 @@ import { resolveIdentity } from "../auth.js";
 import type { AppContext } from "../context.js";
 import { errors } from "../errors.js";
 import {
+  countReports,
   getItemDetail,
   ITEM_SELECT,
   loadPhotosByItem,
@@ -77,6 +78,9 @@ export async function registerFeedRoutes(
       const identity = await resolveIdentity(request, pool, config);
       const item = await getItemDetail(pool, request.params.id, identity !== null);
       if (!item) throw errors.itemNoEncontrado();
+      if (identity?.is_admin) {
+        return { ...item, reports_count: await countReports(pool, item.id) };
+      }
       return item;
     },
   );

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Item } from "./types";
 
-export type StatusFilter = "todos" | "disponible" | "regalado" | "favoritos" | "karma";
+export type StatusFilter = "todos" | "disponible" | "regalado" | "favoritos" | "karma" | "reportados";
 export type SortOrder = "recientes" | "antiguos";
 
 export interface FeedUiState {
@@ -78,7 +78,7 @@ export function applyFeedFilters(
 ): Item[] {
   const needle = normalize(ui.query);
   const favorites = new Set(favoriteIds);
-  if (ui.status === "karma") return [];
+  if (ui.status === "karma" || ui.status === "reportados") return [];
   const filtered = items.filter((item) => {
     if (ui.status === "favoritos") {
       if (!favorites.has(item.id)) return false;

@@ -38,6 +38,9 @@ export function DesktopHeader({
   const { me } = useSession();
   const ui = useFeedUi();
   const [focused, setFocused] = useState(false);
+  const filters = me?.is_admin
+    ? [...FILTERS, { key: "reportados" as StatusFilter, label: "Más reportados" }]
+    : FILTERS;
 
   const name = me?.username
     ? `@${me.username}`
@@ -142,7 +145,7 @@ export function DesktopHeader({
       <View style={styles.categoriesRow}>
         <View style={styles.categoriesInner}>
           <View style={styles.categoriesLeft}>
-            {FILTERS.map((filter) => {
+            {filters.map((filter) => {
               const active = ui.status === filter.key;
               return (
                 <Pressable

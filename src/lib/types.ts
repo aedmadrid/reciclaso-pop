@@ -37,6 +37,8 @@ export interface Item {
   created_at: string;
   photos: Photo[];
   author: Author | null;
+  /** Solo llega para admins de VerificASO. */
+  reports_count?: number;
 }
 
 export interface FeedPage {
@@ -46,6 +48,7 @@ export interface FeedPage {
 
 export interface Me {
   sub: string;
+  is_admin?: boolean;
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;

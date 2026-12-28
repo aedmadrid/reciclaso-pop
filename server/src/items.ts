@@ -25,6 +25,7 @@ export interface ApiItem {
   created_at: string;
   photos: ApiPhoto[];
   author: ApiAuthor | null;
+  reports_count?: number;
 }
 
 export const ITEM_SELECT = `
@@ -72,8 +73,9 @@ export function serializeItem(
   row: ItemRow,
   photos: PhotoRow[],
   includeAuthor: boolean,
+  reportsCount?: number,
 ): ApiItem {
-  return {
+  const item: ApiItem = {
     id: row.id,
     title: row.title,
     description: row.description,
@@ -92,6 +94,42 @@ export function serializeItem(
         }
       : null,
   };
+  if (reportsCount !== undefined) item.reports_count = reportsCount;
+  return item;
+}
+
+/** Número de reportes de un material. */
+export async function countReports(
+  pool: DbPool,
+  itemId: string,
+): Promise<number> {
+  const result = await pool.query<{ count: number }>(
+    "select count(*)::int as count from item_reports where item_id = $1",
+    [itemId],
+  );
+  return Number(result.rows[0]?.count ?? 0);
+}
+
+/** Lista de materiales reportados (solo para admins), de más a menos reportes. */
+export async function listReportedItems(pool: DbPool): Promise<ApiItem[]> {
+  const result = await pool.query<ItemRow & { reports_count: number }>(
+    `${ITEM_SELECT}
+     join (
+       select item_id, count(*)::int as reports_count
+         from item_reports
+        group by item_id
+     ) r on r.item_id = i.id
+     where i.status <> 'borrado'
+     order by r.reports_count desc, i.created_at desc
+     limit 200`,
+  );
+  const photos = await loadPhotosByItem(
+    pool,
+    result.rows.map((row) => row.id),
+  );
+  return result.rows.map((row) =>
+    serializeItem(row, photos.get(row.id) ?? [], true, row.reports_count),
+  );
 }
 
 /** Items publicados por una persona (sin borrados, incluidos los regalados). */

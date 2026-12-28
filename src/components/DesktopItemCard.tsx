@@ -22,6 +22,8 @@ export interface DesktopItemCardProps {
   footer?: ReactNode;
   showAuthor?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Solo en la lista de admin: nº de reportes a mostrar arriba. */
+  reportCount?: number;
 }
 
 function authorName(item: Item): string | null {
@@ -37,6 +39,7 @@ export function DesktopItemCard({
   footer,
   showAuthor = true,
   style,
+  reportCount,
 }: DesktopItemCardProps) {
   const first = item.photos[0];
   const name = showAuthor ? authorName(item) : null;
@@ -69,7 +72,14 @@ export function DesktopItemCard({
             </View>
           )}
 
-          {gifted ? (
+          {reportCount !== undefined && reportCount > 0 ? (
+            <View style={styles.topBadge}>
+              <MaterialIcons color={colors.rojo} name="flag" size={14} />
+              <Text style={styles.topBadgeText}>
+                {reportCount} reporte{reportCount === 1 ? "" : "s"}
+              </Text>
+            </View>
+          ) : gifted ? (
             <View style={styles.topBadge}>
               <MaterialIcons
                 color={colors.negro}

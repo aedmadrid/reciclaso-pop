@@ -39,6 +39,7 @@ export default function Root({ children }: PropsWithChildren) {
           content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
           name="viewport"
         />
+        <title>ReciclASO POP · AEDM</title>
         <meta
           content="ReciclASO POP, el feed de materiales que la gente comparte."
           name="description"
