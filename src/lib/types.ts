@@ -12,6 +12,10 @@ export interface Karma {
   total: number;
 }
 
+export interface TopKarmaUser extends Karma {
+  username: string;
+}
+
 export interface Photo {
   id: string;
   w: number;

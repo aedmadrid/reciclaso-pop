@@ -11,6 +11,7 @@ import { ApiError, deleteItem, messageForError } from "../../lib/api";
 import { isAppMode } from "../../lib/appMode";
 import { confirmAction } from "../../lib/confirm";
 import { useDesktop } from "../../lib/responsive";
+import { openPublishDialog } from "../../lib/publishState";
 import type { GiftResult, Item } from "../../lib/types";
 import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
@@ -122,6 +123,7 @@ export default function PerfilScreen() {
   }
 
   const name = me.username ? `@${me.username}` : me.display_name ?? "Tu cuenta";
+  const fullName = me.display_name?.trim() || name;
 
   const giftSheet = (
     <GiftSheet
@@ -193,9 +195,9 @@ export default function PerfilScreen() {
                   uri={me.avatar_url ?? undefined}
                 />
                 <View style={styles.identityText}>
-                  <Text style={styles.name}>{name}</Text>
-                  {me.display_name && me.username ? (
-                    <Text style={styles.displayName}>{me.display_name}</Text>
+                  <Text style={styles.name}>{fullName}</Text>
+                  {me.display_name?.trim() && me.username ? (
+                    <Text style={styles.displayName}>{name}</Text>
                   ) : null}
                   {!me.username ? (
                     <Badge label="Sin @usuario" tone="neutro" />
@@ -253,7 +255,7 @@ export default function PerfilScreen() {
                 action={
                   <Button
                     label="Publicar algo"
-                    onPress={() => router.navigate("/publicar")}
+                    onPress={() => openPublishDialog()}
                   />
                 }
                 description="Lo que publiques aparecerá aquí con las opciones de marcar como entregado o borrar."
@@ -294,9 +296,9 @@ export default function PerfilScreen() {
           <View style={styles.identity}>
             <Avatar label={name} size={56} uri={me.avatar_url ?? undefined} />
             <View style={styles.identityText}>
-              <Text style={styles.name}>{name}</Text>
-              {me.display_name && me.username ? (
-                <Text style={styles.displayName}>{me.display_name}</Text>
+              <Text style={styles.name}>{fullName}</Text>
+              {me.display_name?.trim() && me.username ? (
+                <Text style={styles.displayName}>{name}</Text>
               ) : null}
               {!me.username ? (
                 <Badge label="Sin @usuario" tone="neutro" />
@@ -325,7 +327,7 @@ export default function PerfilScreen() {
             action={
               <Button
                 label="Publicar algo"
-                onPress={() => router.navigate("/publicar")}
+                onPress={() => openPublishDialog()}
               />
             }
             description="Lo que publiques aparecerá aquí con las opciones de marcar como entregado o borrar."

@@ -16,6 +16,10 @@ export interface PublicKarma extends Karma {
   username: string | null;
 }
 
+export interface TopKarmaEntry extends Karma {
+  username: string;
+}
+
 export type GiftResult =
   | { ok: true; moved: boolean; giver: Karma; receiver: { user_id: string; username: string | null } }
   | { ok: false; code: "receptor_desconocido" | "receptor_invalido" | "autoregalo" };
@@ -58,6 +62,26 @@ async function callRpc<T>(
   } catch {
     throw errors.karmaNoDisponible();
   }
+}
+
+/** Ranking público: usuarios con más karma (RPC `app_reciclaso_karma_top`). */
+export async function fetchTopKarma(
+  config: AppConfig,
+  limit = 20,
+): Promise<TopKarmaEntry[]> {
+  const data = await callRpc<
+    Array<{ username?: unknown; given?: unknown; received?: unknown }>
+  >(config, "app_reciclaso_karma_top", { p_limit: limit });
+  if (!Array.isArray(data)) return [];
+  const users: TopKarmaEntry[] = [];
+  for (const row of data) {
+    if (typeof row?.username !== "string" || !row.username.trim()) continue;
+    users.push({
+      username: row.username.trim(),
+      ...karmaFromCounts(Number(row.given ?? 0), Number(row.received ?? 0)),
+    });
+  }
+  return users;
 }
 
 /** Karma propio: el hash del Bearer ES la credencial. */

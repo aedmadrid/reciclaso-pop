@@ -60,6 +60,7 @@ export default function PersonaScreen() {
   }, [load, me?.sub]);
 
   const name = person?.username ? `@${person.username}` : `@${username}`;
+  const fullName = person?.display_name?.trim() || name;
 
   if (desktopView) {
     const available = Math.max(
@@ -98,9 +99,9 @@ export default function PersonaScreen() {
                     uri={person.avatar_url ?? undefined}
                   />
                   <View style={d.identityText}>
-                    <Text style={d.name}>{name}</Text>
-                    {person.display_name ? (
-                      <Text style={d.displayName}>{person.display_name}</Text>
+                    <Text style={d.name}>{fullName}</Text>
+                    {person.display_name?.trim() ? (
+                      <Text style={d.displayName}>{name}</Text>
                     ) : null}
                     {person.isMe ? <Badge label="Eres tú" tone="verde" /> : null}
                   </View>
@@ -178,11 +179,9 @@ export default function PersonaScreen() {
                   uri={person.avatar_url ?? undefined}
                 />
                 <View style={styles.identityText}>
-                  <Text style={styles.name}>{name}</Text>
-                  {person.display_name ? (
-                    <Text style={styles.displayName}>
-                      {person.display_name}
-                    </Text>
+                  <Text style={styles.name}>{fullName}</Text>
+                  {person.display_name?.trim() ? (
+                    <Text style={styles.displayName}>{name}</Text>
                   ) : null}
                   {person.isMe ? (
                     <Badge label="Eres tú" tone="verde" />

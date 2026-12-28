@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     borderColor: colors.gris2,
     padding: space.md,
     gap: space.sm,
-    borderRadius: 0,
+    borderRadius: 12,
   },
   pressed: {
     backgroundColor: colors.gris1,

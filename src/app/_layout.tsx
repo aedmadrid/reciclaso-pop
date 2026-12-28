@@ -3,6 +3,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { restoreSession, consumeAppToken } from "../store/session";
+import { PublishDialog } from "../components/PublishDialog";
 import { colors } from "../theme/tokens";
 
 /**
@@ -36,6 +37,7 @@ export default function RootLayout() {
         <Stack.Screen name="item/[id]" />
         <Stack.Screen name="persona/[username]" />
       </Stack>
+      <PublishDialog />
     </SafeAreaProvider>
   );
 }

@@ -23,6 +23,7 @@ import { registerFeedRoutes } from "./routes/feed.js";
 import { registerGiftRoutes } from "./routes/gift.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerItemRoutes } from "./routes/items.js";
+import { registerKarmaTopRoutes } from "./routes/karmaTop.js";
 import { registerMediaRoutes } from "./routes/media.js";
 import { registerPeopleRoutes } from "./routes/people.js";
 import { registerRootRoutes } from "./routes/root.js";
@@ -103,6 +104,7 @@ export async function buildApp(
   await registerGiftRoutes(app, context);
   await registerDeleteRoutes(app, context);
   await registerPeopleRoutes(app, context);
+  await registerKarmaTopRoutes(app, context);
   await registerMediaRoutes(app, context);
 
   const clientDir = path.join(config.webDistDir, "client");

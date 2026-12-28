@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Avatar } from "./Avatar";
 import { useFeedUi, feedUi, type StatusFilter } from "../lib/feedState";
+import { openPublishDialog } from "../lib/publishState";
 import { startLogin, useSession } from "../store/session";
 import { colors, fonts, space } from "../theme/tokens";
 import { desktop } from "../theme/desktop";
@@ -18,16 +19,20 @@ const FILTERS: Array<{ key: StatusFilter; label: string }> = [
   { key: "disponible", label: "Disponibles" },
   { key: "regalado", label: "Ya entregados" },
   { key: "favoritos", label: "Mis favoritos" },
+  { key: "karma", label: "Más karma" },
 ];
 
 export interface DesktopHeaderProps {
   /** Mismo ancho máximo que el contenido de la página. */
   maxWidth?: number;
+  /** La barra de filtros/orden solo se muestra en el inicio. */
+  showCategories?: boolean;
 }
 
 /** Cabecera blanca tipo Wallapop: marca, buscador y acciones. */
 export function DesktopHeader({
   maxWidth = desktop.maxWidth,
+  showCategories = true,
 }: DesktopHeaderProps) {
   const router = useRouter();
   const { me } = useSession();
@@ -117,7 +122,7 @@ export function DesktopHeader({
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.navigate("/publicar")}
+            onPress={() => openPublishDialog()}
             style={({ pressed }) => [
               styles.publishButton,
               pressed && styles.pressed,
@@ -133,6 +138,7 @@ export function DesktopHeader({
         </View>
       </View>
 
+      {showCategories ? (
       <View style={styles.categoriesRow}>
         <View style={styles.categoriesInner}>
           <View style={styles.categoriesLeft}>
@@ -183,6 +189,7 @@ export function DesktopHeader({
           </Pressable>
         </View>
       </View>
+      ) : null}
     </View>
   );
 }

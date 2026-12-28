@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 0,
+    borderRadius: 999,
   },
   primary: {
     backgroundColor: colors.verde,

@@ -1,27 +1,45 @@
+import { useState } from "react";
 import {
   FlatList,
+  Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { DesktopHeader } from "../../components/DesktopHeader";
 import { DesktopItemCard } from "../../components/DesktopItemCard";
 import { EmptyState } from "../../components/EmptyState";
-import { ItemCard } from "../../components/ItemCard";
-import { LoginCard } from "../../components/LoginCard";
-import { PageTitle } from "../../components/PageTitle";
+import { KarmaRanking } from "../../components/KarmaRanking";
 import { Screen } from "../../components/Screen";
 import { Spinner } from "../../components/Spinner";
-import { feedUi, applyFeedFilters, useFeedUi } from "../../lib/feedState";
+import {
+  feedUi,
+  applyFeedFilters,
+  useFeedUi,
+  type StatusFilter,
+} from "../../lib/feedState";
 import { useFavorites } from "../../lib/favorites";
 import { useDesktop } from "../../lib/responsive";
 import { useFeedData } from "../../lib/useFeedData";
-import { colors, space, typography } from "../../theme/tokens";
+import { openPublishDialog } from "../../lib/publishState";
+import { startLogin } from "../../store/session";
+import { colors, fonts, space, typography } from "../../theme/tokens";
 import { desktop } from "../../theme/desktop";
+
+const MOBILE_FILTERS: Array<{ key: StatusFilter; label: string }> = [
+  { key: "disponible", label: "Disponibles" },
+  { key: "regalado", label: "Ya entregados" },
+  { key: "favoritos", label: "Mis favoritos" },
+  { key: "karma", label: "Más karma" },
+];
 
 export default function FeedScreen() {
   const desktopView = useDesktop();
@@ -31,6 +49,7 @@ export default function FeedScreen() {
 
 function MobileFeed() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const {
     me,
     items,
@@ -42,30 +61,155 @@ function MobileFeed() {
     loadMore,
     refresh,
   } = useFeedData();
-  const viewerName = me?.username ? `@${me.username}` : null;
+  const ui = useFeedUi();
+  const { ids: favoriteIds } = useFavorites();
+  const [focused, setFocused] = useState(false);
+  const filtered = applyFeedFilters(items, ui, favoriteIds);
+
+  const available = Math.max(300, Math.min(width, 720) - 32);
+  const cardWidth = Math.floor((available - 12) / 2);
+  const hasFilter = ui.query.trim() !== "" || ui.status !== "disponible";
+  const displayName = me?.username
+    ? `@${me.username}`
+    : me?.display_name ?? "Perfil";
 
   const header = (
-    <View style={styles.header}>
-      <PageTitle
-        subtitle={
-          viewerName
-            ? `Sesión de ${viewerName}. Materiales que la gente comparte.`
-            : "Explora materiales. Entra con VerificASO para ver quién los comparte."
-        }
-        title="Feed"
-      />
-      {!me ? (
-        <View style={styles.guest}>
-          <LoginCard />
+    <View style={m.header}>
+      <View style={m.topRow}>
+        <Pressable
+          accessibilityLabel="ReciclASO POP, ir al feed"
+          accessibilityRole="link"
+          onPress={() => router.navigate("/")}
+          style={m.brand}
+        >
+          <View style={m.brandIcon}>
+            <MaterialIcons color={colors.negro} name="recycling" size={18} />
+          </View>
+          <Text style={m.brandText}>ReciclASO</Text>
+          <View style={m.brandPill}>
+            <Text style={m.brandPillText}>POP</Text>
+          </View>
+        </Pressable>
+
+        <View style={m.actions}>
+          {me ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.navigate("/perfil")}
+              style={({ pressed }) => [m.outlineButton, pressed && m.pressed]}
+            >
+              <Avatar
+                label={displayName}
+                round
+                size={24}
+                uri={me.avatar_url ?? undefined}
+              />
+              <Text numberOfLines={1} style={m.outlineButtonText}>
+                {displayName}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => startLogin()}
+              style={({ pressed }) => [m.outlineButton, pressed && m.pressed]}
+            >
+              <Text style={m.outlineButtonText}>Entrar</Text>
+            </Pressable>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => openPublishDialog()}
+            style={({ pressed }) => [m.publishButton, pressed && m.pressed]}
+          >
+            <MaterialIcons
+              color={colors.negro}
+              name="add-circle-outline"
+              size={18}
+            />
+            <Text style={m.publishButtonText}>Publicar</Text>
+          </Pressable>
         </View>
-      ) : null}
-      {error ? (
-        <Text accessibilityLiveRegion="polite" style={styles.error}>
-          {error}
-        </Text>
-      ) : null}
+      </View>
+
+      <View style={[m.search, focused && m.searchFocused]}>
+        <MaterialIcons color={colors.gris4} name="search" size={20} />
+        <TextInput
+          accessibilityLabel="Buscar materiales"
+          onBlur={() => setFocused(false)}
+          onChangeText={feedUi.setQuery}
+          onFocus={() => setFocused(true)}
+          onSubmitEditing={() => router.navigate("/")}
+          placeholder="Buscar en ReciclASO POP"
+          placeholderTextColor={colors.gris4}
+          returnKeyType="search"
+          style={m.searchInput}
+          value={ui.query}
+        />
+        {ui.query ? (
+          <Pressable
+            accessibilityLabel="Limpiar búsqueda"
+            accessibilityRole="button"
+            onPress={() => feedUi.setQuery("")}
+            style={m.clearSearch}
+          >
+            <MaterialIcons color={colors.gris4} name="close" size={18} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      <ScrollView
+        contentContainerStyle={m.tabsRow}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+      >
+        {MOBILE_FILTERS.map((filter) => {
+          const active = ui.status === filter.key;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              key={filter.key}
+              onPress={() => feedUi.setStatus(filter.key)}
+              style={m.tab}
+            >
+              <Text style={[m.tabText, active && m.tabTextActive]}>
+                {filter.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+        <Pressable
+          accessibilityLabel="Cambiar orden"
+          accessibilityRole="button"
+          onPress={() =>
+            feedUi.setSort(ui.sort === "recientes" ? "antiguos" : "recientes")
+          }
+          style={m.sortButton}
+        >
+          <MaterialIcons color={colors.gris4} name="swap-vert" size={16} />
+          <Text style={m.sortText}>
+            {ui.sort === "recientes" ? "Recientes" : "Antiguos"}
+          </Text>
+        </Pressable>
+      </ScrollView>
     </View>
   );
+
+  if (ui.status === "karma") {
+    return (
+      <Screen edges={["top"]} scroll={false}>
+        <ScrollView
+          contentContainerStyle={m.karmaScroll}
+          showsVerticalScrollIndicator={false}
+        >
+          {header}
+          <View style={m.karmaWrap}>
+            <KarmaRanking />
+          </View>
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   const empty = initialLoading ? (
     <Spinner label="Cargando materiales…" padded />
@@ -75,13 +219,25 @@ function MobileFeed() {
       description={error}
       title="No se pudo cargar el feed"
     />
+  ) : ui.status === "favoritos" && favoriteIds.length === 0 ? (
+    <EmptyState
+      action={<Button label="Ver disponibles" onPress={() => feedUi.reset()} />}
+      description="Pulsa el corazón de un material para guardarlo aquí."
+      title="Todavía no tienes favoritos"
+    />
+  ) : hasFilter ? (
+    <EmptyState
+      action={<Button label="Limpiar filtros" onPress={() => feedUi.reset()} />}
+      description="Prueba con otra búsqueda o quita los filtros."
+      title="No hay materiales que coincidan"
+    />
   ) : (
     <EmptyState
       action={
         me ? (
           <Button
             label="Publicar algo"
-            onPress={() => router.navigate("/publicar")}
+            onPress={() => openPublishDialog()}
           />
         ) : undefined
       }
@@ -91,17 +247,29 @@ function MobileFeed() {
   );
 
   return (
-    <Screen edges={["top", "left", "right"]} scroll={false}>
+    <Screen edges={["top"]} scroll={false}>
       <FlatList
-        contentContainerStyle={styles.list}
-        data={items}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        columnWrapperStyle={styles.gridRow}
+        contentContainerStyle={m.list}
+        data={filtered}
+        key="mobile-feed-grid"
         keyExtractor={(item) => item.id}
-        ListEmptyComponent={empty}
+        ListEmptyComponent={<View style={m.emptyWrap}>{empty}</View>}
         ListFooterComponent={
           loadingMore ? <Spinner label="Cargando más…" padded /> : null
         }
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          <>
+            {header}
+            {hasFilter && !initialLoading ? (
+              <Text style={m.results}>
+                {filtered.length} resultado{filtered.length === 1 ? "" : "s"}
+                {ui.query.trim() ? ` para «${ui.query.trim()}»` : ""}
+              </Text>
+            ) : null}
+          </>
+        }
+        numColumns={2}
         onEndReached={() => {
           void loadMore();
         }}
@@ -115,17 +283,16 @@ function MobileFeed() {
           />
         }
         renderItem={({ item }) => (
-          <View style={styles.itemWrap}>
-            <ItemCard
-              item={item}
-              onPress={() =>
-                router.push({
-                  pathname: "/item/[id]",
-                  params: { id: item.id },
-                })
-              }
-            />
-          </View>
+          <DesktopItemCard
+            item={item}
+            onPress={() =>
+              router.push({
+                pathname: "/item/[id]",
+                params: { id: item.id },
+              })
+            }
+            style={{ width: cardWidth }}
+          />
         )}
         showsVerticalScrollIndicator={false}
       />
@@ -165,17 +332,13 @@ function DesktopFeed() {
     />
   ) : ui.status === "favoritos" && favoriteIds.length === 0 ? (
     <EmptyState
-      action={
-        <Button label="Ver disponibles" onPress={() => feedUi.reset()} />
-      }
+      action={<Button label="Ver disponibles" onPress={() => feedUi.reset()} />}
       description="Pulsa el corazón de un material para guardarlo aquí."
       title="Todavía no tienes favoritos"
     />
   ) : hasFilter ? (
     <EmptyState
-      action={
-        <Button label="Limpiar filtros" onPress={() => feedUi.reset()} />
-      }
+      action={<Button label="Limpiar filtros" onPress={() => feedUi.reset()} />}
       description="Prueba con otra búsqueda o quita los filtros."
       title="No hay materiales que coincidan"
     />
@@ -185,7 +348,7 @@ function DesktopFeed() {
         me ? (
           <Button
             label="Publicar algo"
-            onPress={() => router.navigate("/publicar")}
+            onPress={() => openPublishDialog()}
           />
         ) : undefined
       }
@@ -197,71 +360,236 @@ function DesktopFeed() {
   return (
     <View style={desktopStyles.root}>
       <DesktopHeader />
-      <FlatList
-        columnWrapperStyle={
-          columns > 1 ? { gap, marginBottom: 24 } : undefined
-        }
-        contentContainerStyle={desktopStyles.list}
-        data={filtered}
-        key={`feed-${columns}`}
-        keyExtractor={(item) => item.id}
-        ListEmptyComponent={<View style={desktopStyles.emptyWrap}>{empty}</View>}
-        ListFooterComponent={
-          loadingMore ? <Spinner label="Cargando más…" padded /> : null
-        }
-        ListHeaderComponent={
-          hasFilter ? (
-            <Text style={desktopStyles.results}>
-              {filtered.length} resultado{filtered.length === 1 ? "" : "s"}
-              {ui.query.trim() ? ` para «${ui.query.trim()}»` : ""}
-            </Text>
-          ) : null
-        }
-        numColumns={columns}
-        onEndReached={() => {
-          void loadMore();
-        }}
-        onEndReachedThreshold={0.4}
-        renderItem={({ item }) => (
-          <DesktopItemCard
-            item={item}
-            onPress={() =>
-              router.push({
-                pathname: "/item/[id]",
-                params: { id: item.id },
-              })
-            }
-            style={{ width: cardWidth }}
-          />
-        )}
-        showsVerticalScrollIndicator={false}
-      />
+      {ui.status === "karma" ? (
+        <ScrollView
+          contentContainerStyle={desktopStyles.list}
+          showsVerticalScrollIndicator={false}
+        >
+          <KarmaRanking />
+        </ScrollView>
+      ) : (
+        <FlatList
+          columnWrapperStyle={
+            columns > 1 ? { gap, marginBottom: 24 } : undefined
+          }
+          contentContainerStyle={desktopStyles.list}
+          data={filtered}
+          key={`feed-${columns}`}
+          keyExtractor={(item) => item.id}
+          ListEmptyComponent={
+            <View style={desktopStyles.emptyWrap}>{empty}</View>
+          }
+          ListFooterComponent={
+            loadingMore ? <Spinner label="Cargando más…" padded /> : null
+          }
+          ListHeaderComponent={
+            hasFilter ? (
+              <Text style={desktopStyles.results}>
+                {filtered.length} resultado{filtered.length === 1 ? "" : "s"}
+                {ui.query.trim() ? ` para «${ui.query.trim()}»` : ""}
+              </Text>
+            ) : null
+          }
+          numColumns={columns}
+          onEndReached={() => {
+            void loadMore();
+          }}
+          onEndReachedThreshold={0.4}
+          renderItem={({ item }) => (
+            <DesktopItemCard
+              item={item}
+              onPress={() =>
+                router.push({
+                  pathname: "/item/[id]",
+                  params: { id: item.id },
+                })
+              }
+              style={{ width: cardWidth }}
+            />
+          )}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  gridRow: {
+    gap: 12,
+    marginBottom: 18,
+  },
+});
+
+const m = StyleSheet.create({
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
+    gap: 10,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 1,
+  },
+  brandIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: colors.verde,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandText: {
+    fontFamily: fonts.title,
+    fontSize: 24,
+    lineHeight: 28,
+    fontWeight: "300",
+    color: colors.negro,
+  },
+  brandPill: {
+    backgroundColor: colors.negro,
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginTop: 3,
+  },
+  brandPillText: {
+    fontFamily: fonts.main,
+    fontWeight: "700",
+    fontSize: 9,
+    letterSpacing: 0.5,
+    color: colors.blanco,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  outlineButton: {
+    height: 36,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.negro,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    maxWidth: 110,
+  },
+  outlineButtonText: {
+    fontFamily: fonts.main,
+    fontWeight: "600",
+    fontSize: 13,
+    color: colors.negro,
+    flexShrink: 1,
+  },
+  publishButton: {
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: colors.verde,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  publishButtonText: {
+    fontFamily: fonts.main,
+    fontWeight: "700",
+    fontSize: 13,
+    color: colors.negro,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  search: {
+    height: 42,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.gris2,
+    backgroundColor: colors.blanco,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  searchFocused: {
+    borderColor: colors.negro,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: fonts.main,
+    fontSize: 15,
+    color: colors.negro,
+    paddingVertical: 0,
+    outlineStyle: "none",
+  } as object,
+  clearSearch: {
+    padding: 2,
+  },
+  tabsRow: {
+    alignItems: "center",
+    gap: 18,
+    paddingVertical: 4,
+    paddingRight: 8,
+  },
+  tab: {
+    paddingVertical: 8,
+  },
+  tabText: {
+    fontFamily: fonts.main,
+    fontSize: 14,
+    color: colors.gris5,
+  },
+  tabTextActive: {
+    color: colors.negro,
+    fontWeight: "700",
+  },
+  sortButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingVertical: 8,
+  },
+  sortText: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.gris4,
+  },
   list: {
-    paddingBottom: space.xl,
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingBottom: 96,
     flexGrow: 1,
   },
-  header: {
-    gap: space.sm,
-    marginBottom: space.md,
-  },
-  error: {
+  results: {
     ...typography.caption,
-    color: colors.rojo,
-    paddingHorizontal: space.md,
+    color: colors.gris4,
+    paddingBottom: 10,
   },
-  itemWrap: {
-    paddingHorizontal: space.md,
+  emptyWrap: {
+    paddingVertical: 40,
   },
-  separator: {
-    height: space.md,
+  karmaScroll: {
+    paddingBottom: 96,
+    maxWidth: 720,
+    width: "100%",
+    alignSelf: "center",
+    flexGrow: 1,
   },
-  guest: {
-    paddingHorizontal: space.md,
+  karmaWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
   },
 });
 

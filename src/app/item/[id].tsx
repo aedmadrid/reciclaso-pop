@@ -345,22 +345,25 @@ export default function ItemScreen() {
     );
   }
 
+  const backButton = (
+    <Button
+      icon={
+        <MaterialIcons color={colors.gris5} name="arrow-back" size={20} />
+      }
+      label="Volver"
+      onPress={() => {
+        if (router.canGoBack()) router.back();
+        else router.navigate("/");
+      }}
+      style={d.backButton}
+      variant="ghost"
+    />
+  );
+
   return (
     <Screen>
-      <PageTitle
-        subtitle="Ficha del material"
-        title={item?.title ?? "Material"}
-      />
-
-      <View style={styles.body}>
-        <Button
-          icon={
-            <MaterialIcons color={colors.gris5} name="arrow-back" size={22} />
-          }
-          label="Volver al feed"
-          onPress={() => router.navigate("/")}
-          variant="ghost"
-        />
+      <View style={m.page}>
+        <View style={d.topRow}>{backButton}</View>
 
         {loading ? <Spinner label="Cargando material…" padded /> : null}
 
@@ -373,93 +376,167 @@ export default function ItemScreen() {
         ) : null}
 
         {item ? (
-          <>
-            <PhotoCarousel photos={item.photos} title={item.title} />
+          <View style={m.columns}>
+            <DesktopPhotoGallery
+              itemId={item.id}
+              photos={item.photos}
+              title={item.title}
+            />
 
-            <View style={styles.statusRow}>
-              <Badge
-                label={item.status === "regalado" ? "Ya entregado" : "Disponible"}
-                tone={item.status === "regalado" ? "neutro" : "verde"}
-              />
-            </View>
-
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.description}>{item.description}</Text>
-
-            {authorName ? (
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => {
-                  if (author?.username) {
-                    router.push({
-                      pathname: "/persona/[username]",
-                      params: { username: author.username },
-                    });
-                  }
-                }}
-                style={styles.author}
-              >
-                <Avatar
-                  label={authorName}
-                  size={32}
-                  uri={author?.avatar_url ?? undefined}
-                />
-                <Text style={styles.authorName}>{authorName}</Text>
-              </Pressable>
-            ) : (
-              <Card>
-                <Text style={styles.anonymous}>
-                  Entra con VerificASO para ver quién publica este material.
-                </Text>
-              </Card>
-            )}
-
-            {canContact && authorUsername ? (
-              <ContactButton username={authorUsername} />
-            ) : null}
-
-            {error ? (
-              <Text accessibilityLiveRegion="polite" style={styles.error}>
-                {error}
+            <View style={d.card}>
+              <Text style={d.title}>{item.title}</Text>
+              <Text style={d.price}>
+                {item.status === "regalado" ? "Ya entregado" : "Disponible"}
               </Text>
-            ) : null}
 
-            {isMine && item.status === "disponible" ? (
-              <View style={styles.actions}>
+              {error ? (
+                <Text accessibilityLiveRegion="polite" style={d.error}>
+                  {error}
+                </Text>
+              ) : null}
+
+              {isMine && item.status === "disponible" ? (
+                <View style={d.actions}>
+                  <Button
+                    disabled={busy}
+                    icon={
+                      <MaterialIcons
+                        color={colors.negro}
+                        name="card-giftcard"
+                        size={22}
+                      />
+                    }
+                    label="Entregar"
+                    onPress={() => setGiftOpen(true)}
+                  />
+                  <Button
+                    disabled={busy}
+                    icon={
+                      <MaterialIcons
+                        color={colors.gris5}
+                        name="delete-outline"
+                        size={22}
+                      />
+                    }
+                    label="Borrar"
+                    loading={busy}
+                    onPress={() => {
+                      void remove();
+                    }}
+                    textStyle={d.danger}
+                    variant="ghost"
+                  />
+                </View>
+              ) : null}
+
+              {canContact && authorUsername ? (
+                <ContactButton username={authorUsername} />
+              ) : null}
+
+              {!me ? (
                 <Button
-                  disabled={busy}
                   icon={
                     <MaterialIcons
                       color={colors.negro}
-                      name="card-giftcard"
-                      size={22}
+                      name="login"
+                      size={20}
                     />
                   }
-                  label="Entregar"
-                  onPress={() => setGiftOpen(true)}
-                  style={styles.flex}
+                  label="Entrar con VerificASO"
+                  onPress={() => startLogin()}
                 />
-                <Button
-                  disabled={busy}
-                  icon={
-                    <MaterialIcons
-                      color={colors.gris5}
-                      name="delete-outline"
-                      size={22}
+              ) : null}
+
+              {me &&
+              !isMine &&
+              item.status === "disponible" &&
+              !authorUsername ? (
+                <Text style={d.muted}>
+                  Este perfil no tiene @usuario para abrir el chat.
+                </Text>
+              ) : null}
+
+              {item.status === "regalado" ? (
+                <Text style={d.muted}>Este material ya está entregado.</Text>
+              ) : null}
+            </View>
+
+            <View style={d.authorCard}>
+              {authorName ? (
+                <>
+                  <Avatar
+                    label={authorName}
+                    round
+                    size={44}
+                    uri={author?.avatar_url ?? undefined}
+                  />
+                  <View style={d.authorText}>
+                    <Text style={d.authorName}>{authorName}</Text>
+                    {author?.display_name && author.username ? (
+                      <Text style={d.authorMeta}>{author.display_name}</Text>
+                    ) : null}
+                  </View>
+                  {author?.username ? (
+                    <Button
+                      label="Ver perfil público"
+                      onPress={() =>
+                        router.push({
+                          pathname: "/persona/[username]",
+                          params: { username: author.username as string },
+                        })
+                      }
+                      style={d.profileButton}
+                      textStyle={d.profileButtonText}
+                      variant="ghost"
                     />
-                  }
-                  label="Borrar"
-                  loading={busy}
-                  onPress={() => {
-                    void remove();
-                  }}
-                  style={styles.flex}
-                  textStyle={styles.danger}
-                  variant="ghost"
+                  ) : null}
+                </>
+              ) : (
+                <View style={d.anonymousBlock}>
+                  <Text style={d.anonymous}>
+                    Entra con VerificASO para ver quién publica este material.
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            <View style={d.infoCard}>
+              <View style={d.infoRow}>
+                <MaterialIcons
+                  color={colors.negro}
+                  name="volunteer-activism"
+                  size={22}
                 />
+                <View style={d.infoText}>
+                  <Text style={d.infoTitle}>Karma al entregar</Text>
+                  <Text style={d.infoDesc}>
+                    Quien lo entrega suma +1 karma.
+                  </Text>
+                </View>
               </View>
-            ) : null}
-          </>
+              <View style={d.infoRow}>
+                <MaterialIcons
+                  color={colors.negro}
+                  name="favorite-border"
+                  size={22}
+                />
+                <View style={d.infoText}>
+                  <Text style={d.infoTitle}>Karma al recibirlo</Text>
+                  <Text style={d.infoDesc}>
+                    Quien lo recibe resta 1 karma.
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={d.descriptionBlock}>
+              <Text style={d.sectionTitle}>Descripción</Text>
+              <Text style={d.description}>{item.description}</Text>
+              <Text style={d.published}>
+                Publicado {relativeTime(item.created_at)}
+              </Text>
+            </View>
+          </View>
         ) : null}
       </View>
 
@@ -467,6 +544,21 @@ export default function ItemScreen() {
     </Screen>
   );
 }
+
+const m = StyleSheet.create({
+  page: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 40,
+    gap: 14,
+  },
+  columns: {
+    gap: 14,
+  },
+});
 
 const styles = StyleSheet.create({
   body: {

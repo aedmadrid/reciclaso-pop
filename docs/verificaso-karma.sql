@@ -210,6 +210,37 @@ begin
 end;
 $f$;
 
+-- ── Ranking público de karma (usuarios con más karma) ────────────────────────
+create or replace function public.app_reciclaso_karma_top(p_limit int default 20)
+returns jsonb
+language sql
+stable
+security definer
+set search_path to 'public'
+as $f$
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'username', username,
+        'given', given,
+        'received', received,
+        'total', 5 + given - received
+      )
+      order by (5 + given - received) desc, given desc, username asc
+    ),
+    '[]'::jsonb
+  )
+  from (
+    select p.username, k.given, k.received
+      from public.reciclaso_karma k
+      join public.profiles p on p.id = k.user_id
+     where p.username is not null and btrim(p.username) <> ''
+       and (k.given > 0 or k.received > 0)
+     order by (5 + k.given - k.received) desc, k.given desc, p.username asc
+     limit greatest(1, least(coalesce(p_limit, 20), 100))
+  ) t;
+$f$;
+
 -- ── Permisos ─────────────────────────────────────────────────────────────────
 revoke all on function public.app_reciclaso_karma_get(text) from public;
 revoke all on function public.app_reciclaso_karma_public(text) from public;
@@ -217,3 +248,5 @@ revoke all on function public.app_reciclaso_gift(text, uuid, text) from public;
 grant execute on function public.app_reciclaso_karma_get(text) to anon, authenticated;
 grant execute on function public.app_reciclaso_karma_public(text) to anon, authenticated;
 grant execute on function public.app_reciclaso_gift(text, uuid, text) to anon, authenticated;
+revoke all on function public.app_reciclaso_karma_top(int) from public;
+grant execute on function public.app_reciclaso_karma_top(int) to anon, authenticated;

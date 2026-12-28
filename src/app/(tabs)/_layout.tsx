@@ -3,6 +3,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { StyleSheet, type ColorValue } from "react-native";
 import type { ComponentProps } from "react";
 import { useDesktop } from "../../lib/responsive";
+import { openPublishDialog } from "../../lib/publishState";
 import { colors, fonts } from "../../theme/tokens";
 
 type IconName = ComponentProps<typeof MaterialIcons>["name"];
@@ -22,7 +23,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.negro,
         tabBarInactiveTintColor: colors.gris4,
-        tabBarStyle: desktop ? styles.tabBarHidden : styles.tabBar,
+        tabBarStyle: styles.tabBarHidden,
         tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: styles.tabItem,
         tabBarHideOnKeyboard: true,
@@ -37,6 +38,12 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="publicar"
+        listeners={{
+          tabPress: (event) => {
+            event.preventDefault();
+            openPublishDialog();
+          },
+        }}
         options={{
           title: "Publicar",
           tabBarIcon: tabIcon("add-circle-outline"),

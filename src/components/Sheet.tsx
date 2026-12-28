@@ -97,6 +97,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanco,
     borderTopWidth: 2,
     borderTopColor: colors.verde,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
     paddingHorizontal: space.md,
     paddingTop: space.sm,
     maxHeight: "88%",

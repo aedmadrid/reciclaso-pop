@@ -175,6 +175,13 @@ export function getPerson(username: string): Promise<Person> {
   return request<Person>(personPath(username));
 }
 
+/** GET /api/karma/top */
+export function getKarmaTop(
+  limit = 20,
+): Promise<{ users: import("./types.ts").TopKarmaUser[] }> {
+  return request(`/karma/top?limit=${limit}`);
+}
+
 /** POST /api/items (multipart) */
 export async function createItem(input: NewItemInput): Promise<Item> {
   const form = new FormData();

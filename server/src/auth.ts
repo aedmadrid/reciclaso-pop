@@ -62,9 +62,12 @@ export function normalizeIdentity(payload: unknown): VerificasoIdentity | null {
   const rawUsername = asString(record.username ?? record.preferred_username);
   const username = rawUsername ? normalizeUsername(rawUsername) || null : null;
 
-  const displayName = asString(
-    record.display_name ?? record.name ?? record.full_name,
-  );
+  const fullName = [asString(record.nombre), asString(record.apellido)]
+    .filter((part): part is string => Boolean(part))
+    .join(" ")
+    .trim();
+  const displayName =
+    fullName || asString(record.display_name ?? record.name ?? record.full_name);
   const avatarUrl = normalizeAvatar(
     asString(record.avatar_url ?? record.picture ?? record.avatar),
   );
