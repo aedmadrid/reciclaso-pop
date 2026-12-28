@@ -165,23 +165,6 @@ export default function ItemScreen() {
             <View style={d.left}>
               <DesktopPhotoGallery photos={item.photos} title={item.title} />
 
-              <View style={d.chipsRow}>
-                <View style={d.chip}>
-                  <Text style={d.chipText}>Materiales</Text>
-                </View>
-                <View style={d.chip}>
-                  <Text style={d.chipText}>
-                    {item.status === "regalado" ? "Ya entregado" : "Disponible"}
-                  </Text>
-                </View>
-                <View style={d.chip}>
-                  <Text style={d.chipText}>
-                    {item.photos.length} foto
-                    {item.photos.length === 1 ? "" : "s"}
-                  </Text>
-                </View>
-              </View>
-
               <View style={d.descriptionBlock}>
                 <Text style={d.sectionTitle}>Descripción</Text>
                 <Text style={d.description}>{item.description}</Text>
