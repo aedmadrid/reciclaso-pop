@@ -9,7 +9,6 @@ import { LoginCard } from "./LoginCard";
 import { Spinner } from "./Spinner";
 import { ApiError, createItem, messageForError } from "../lib/api";
 import {
-  MAX_PHOTO_BYTES,
   preparePhoto,
   releasePreparedPhoto,
   type PreparedPhoto,
@@ -110,9 +109,9 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
       setError(null);
       setPhotosError(null);
 
-      const remaining = 3 - photos.length;
+      const remaining = 4 - photos.length;
       if (remaining <= 0) {
-        setPhotosError("Puedes subir como máximo 3 fotos.");
+        setPhotosError("Puedes subir como máximo 4 fotos.");
         return;
       }
 
@@ -122,18 +121,7 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
         if (files.length === 0) return;
 
         const prepared = await prepareFiles(files);
-        const tooBig = prepared.find(
-          (photo) =>
-            typeof photo.size === "number" && photo.size > MAX_PHOTO_BYTES,
-        );
-        if (tooBig) {
-          prepared.forEach(releasePreparedPhoto);
-          throw new Error(
-            "No se pudo dejar la foto por debajo de 150 KB. Prueba con otra imagen.",
-          );
-        }
-
-        setPhotos((previous) => [...previous, ...prepared].slice(0, 3));
+        setPhotos((previous) => [...previous, ...prepared].slice(0, 4));
       } catch (pickError) {
         setError(messageForError(pickError));
       } finally {
@@ -186,8 +174,8 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
       setDescriptionError(null);
     }
 
-    if (photos.length < 1 || photos.length > 3) {
-      setPhotosError("Añade entre 1 y 3 fotos.");
+    if (photos.length < 1 || photos.length > 4) {
+      setPhotosError("Añade entre 1 y 4 fotos.");
       valid = false;
     } else {
       setPhotosError(null);
@@ -269,8 +257,7 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
 
       <Card title="Fotos">
         <Text style={styles.note}>
-          Hasta 3 fotos. Se recomprimen en tu dispositivo a WebP de 150 KB como
-          máximo antes de subirlas.
+          Hasta 4 fotos. Se optimizan automáticamente antes de subirlas.
         </Text>
 
         {photos.length > 0 ? (
@@ -308,12 +295,12 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
 
         <View style={styles.photoActions}>
           <Button
-            disabled={picking || submitting || photos.length >= 3}
+            disabled={picking || submitting || photos.length >= 4}
             icon={
               <MaterialIcons
-                color={colors.negro}
+                color={colors.gris5}
                 name="photo-camera"
-                size={22}
+                size={20}
               />
             }
             label="Hacer foto"
@@ -322,10 +309,17 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
               void pick("camera");
             }}
             style={styles.flex}
-            variant="secondary"
+            variant="ghost"
           />
           <Button
-            disabled={picking || submitting || photos.length >= 3}
+            disabled={picking || submitting || photos.length >= 4}
+            icon={
+              <MaterialIcons
+                color={colors.gris5}
+                name="photo-library"
+                size={20}
+              />
+            }
             label="Elegir archivo"
             onPress={() => {
               void pick("library");

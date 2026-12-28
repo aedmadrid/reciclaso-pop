@@ -61,6 +61,13 @@ export default function PersonaScreen() {
 
   const name = person?.username ? `@${person.username}` : `@${username}`;
   const fullName = person?.display_name?.trim() || name;
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.title = name;
+    return () => {
+      document.title = "ReciclASO POP · AEDM";
+    };
+  }, [name]);
 
   if (desktopView) {
     const available = Math.max(

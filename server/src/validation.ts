@@ -39,7 +39,7 @@ export function validateItemFields(
   if (
     !Number.isInteger(input.photoCount) ||
     input.photoCount < 1 ||
-    input.photoCount > 3
+    input.photoCount > 4
   ) {
     return { ok: false, error: errors.fotosInvalidas() };
   }

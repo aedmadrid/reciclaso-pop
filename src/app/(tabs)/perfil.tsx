@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -124,6 +124,13 @@ export default function PerfilScreen() {
 
   const name = me.username ? `@${me.username}` : me.display_name ?? "Tu cuenta";
   const fullName = me.display_name?.trim() || name;
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.title = name;
+    return () => {
+      document.title = "ReciclASO POP · AEDM";
+    };
+  }, [name]);
   const openItem = (itemId: string) => {
     if (typeof window !== "undefined" && isAppMode()) {
       const bridge = new URLSearchParams(window.location.search).get("bridge");

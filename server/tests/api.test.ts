@@ -487,7 +487,7 @@ describeDb("API contra Postgres real", () => {
     expect(authItem?.author?.username).toBe(author.username);
   });
 
-  test("0 fotos y 4 fotos se rechazan", async () => {
+  test("0 fotos y 5 fotos se rechazan", async () => {
     const person = await createPerson("photos");
 
     const noPhotos = multipart(
@@ -510,6 +510,7 @@ describeDb("API contra Postgres real", () => {
         Buffer.from("foto-2"),
         Buffer.from("foto-3"),
         Buffer.from("foto-4"),
+        Buffer.from("foto-5"),
       ],
     );
     const tooMany = await app.inject({

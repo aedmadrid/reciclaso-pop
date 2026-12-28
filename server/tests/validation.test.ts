@@ -10,7 +10,7 @@ const validTitle = "Mesa de madera";
 const validDescription = "Una mesa que me sobra y está en buen estado.";
 
 describe("validación de items", () => {
-  test("acepta título, descripción y entre 1 y 3 fotos", () => {
+  test("acepta título, descripción y entre 1 y 4 fotos", () => {
     const result = validateItemFields({
       title: `  ${validTitle}  `,
       description: `  ${validDescription}  `,
@@ -69,14 +69,21 @@ describe("validación de items", () => {
     if (!result.ok) expect(result.error.code).toBe("fotos_invalidas");
   });
 
-  test("rechaza 4 fotos", () => {
-    const result = validateItemFields({
+  test("acepta 4 fotos y rechaza 5", () => {
+    const four = validateItemFields({
       title: validTitle,
       description: validDescription,
       photoCount: 4,
     });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("fotos_invalidas");
+    expect(four.ok).toBe(true);
+
+    const five = validateItemFields({
+      title: validTitle,
+      description: validDescription,
+      photoCount: 5,
+    });
+    expect(five.ok).toBe(false);
+    if (!five.ok) expect(five.error.code).toBe("fotos_invalidas");
   });
 
   test("calcula longitudes por puntos de código, como Postgres", () => {

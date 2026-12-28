@@ -17,7 +17,7 @@ export interface PhotoCarouselProps {
   title: string;
 }
 
-/** Carrusel horizontal de hasta 3 fotos con puntos de posición. */
+/** Carrusel horizontal de hasta 4 fotos con puntos de posición. */
 export function PhotoCarousel({ photos, title }: PhotoCarouselProps) {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
@@ -51,7 +51,7 @@ export function PhotoCarousel({ photos, title }: PhotoCarouselProps) {
         showsHorizontalScrollIndicator={false}
         style={styles.scroll}
       >
-        {photos.slice(0, 3).map((photo, position) => (
+        {photos.slice(0, 4).map((photo, position) => (
           <Image
             accessibilityIgnoresInvertColors
             accessibilityLabel={`Foto ${position + 1} de ${title}`}
@@ -65,7 +65,7 @@ export function PhotoCarousel({ photos, title }: PhotoCarouselProps) {
 
       {photos.length > 1 ? (
         <View style={styles.dots}>
-          {photos.slice(0, 3).map((photo, position) => (
+          {photos.slice(0, 4).map((photo, position) => (
             <View
               key={photo.id}
               style={[styles.dot, position === index && styles.dotActive]}

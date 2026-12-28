@@ -66,7 +66,7 @@ export async function registerItemRoutes(
           if (buffer.byteLength === 0) throw errors.fotoInvalida();
 
           photos.push(buffer);
-          if (photos.length > 3) throw errors.fotosInvalidas();
+          if (photos.length > 4) throw errors.fotosInvalidas();
         } else if (part.fieldname === "title") {
           title = part.value;
         } else if (part.fieldname === "description") {

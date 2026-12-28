@@ -113,7 +113,7 @@ export function DesktopPhotoGallery({
 
       {total > 1 ? (
         <View style={styles.thumbs}>
-          {photos.slice(0, 3).map((thumb, position) => (
+          {photos.slice(0, 4).map((thumb, position) => (
             <Pressable
               accessibilityLabel={`Ver foto ${position + 1}`}
               accessibilityRole="button"

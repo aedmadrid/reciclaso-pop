@@ -79,18 +79,17 @@ async function loadImage(blob: Blob): Promise<LoadedImage> {
 }
 
 /**
- * Recompresión en el cliente a WebP ≤ 150 KB. Reduce el lado mayor y baja la
- * calidad por pasos; si no cabe, devuelve el mejor intento para que la UI
- * avise en vez de subir una foto enorme.
+ * Recompresión en el cliente a WebP ≤ 150 KB. Baja tamaño y calidad por
+ * pasos hasta que quepa; si ni así cupiera, sigue reduciendo y devuelve
+ * siempre el mejor resultado (nunca falla por calidad).
  */
 async function compressToWebp(blob: Blob): Promise<Blob> {
   const image = await loadImage(blob);
   let best: Blob | null = null;
-  let bestSide = 0;
 
   try {
-    const sides = [MAX_SIDE, 1280, 1024, 800, 640, 480];
-    const qualities = [0.82, 0.72, 0.62, 0.52, 0.44, 0.36];
+    const sides = [MAX_SIDE, 1280, 1024, 800, 640, 480, 360, 280, 220, 160];
+    const qualities = [0.82, 0.72, 0.62, 0.52, 0.44, 0.36, 0.28, 0.2, 0.12];
 
     for (const side of sides) {
       const scale = Math.min(1, side / Math.max(image.width, image.height));
@@ -109,15 +108,9 @@ async function compressToWebp(blob: Blob): Promise<Blob> {
         const candidate = await canvasToBlob(canvas, quality);
         if (!candidate) continue;
 
-        if (!best || candidate.size < best.size) {
-          best = candidate;
-          bestSide = side;
-        }
+        if (!best || candidate.size < best.size) best = candidate;
         if (candidate.size <= MAX_PHOTO_BYTES) return candidate;
       }
-
-      // Si ya se ha reducido bastante, no merece la pena seguir bajando.
-      if (best && bestSide <= 640) break;
     }
   } finally {
     image.release();

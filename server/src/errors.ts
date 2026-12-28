@@ -81,7 +81,7 @@ export const errors = {
     new AppError(
       422,
       "fotos_invalidas",
-      "Debes subir entre 1 y 3 fotos.",
+      "Debes subir entre 1 y 4 fotos.",
     ),
   fotoInvalida: () =>
     new AppError(
