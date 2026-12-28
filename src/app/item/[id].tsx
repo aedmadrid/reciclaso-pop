@@ -824,8 +824,12 @@ const d = StyleSheet.create({
     color: colors.negro,
   },
   descriptionBlock: {
+    backgroundColor: colors.blanco,
+    borderWidth: 1,
+    borderColor: desktop.border,
+    borderRadius: 12,
+    padding: 16,
     gap: 8,
-    paddingTop: 4,
   },
   sectionTitle: {
     fontFamily: fonts.main,
