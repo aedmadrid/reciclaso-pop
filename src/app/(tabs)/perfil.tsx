@@ -103,6 +103,21 @@ export default function PerfilScreen() {
     router.replace("/");
   }, [router]);
 
+  const name = me
+    ? me.username
+      ? `@${me.username}`
+      : me.display_name ?? "Tu cuenta"
+    : "Perfil";
+  const fullName = me?.display_name?.trim() || name;
+
+  useEffect(() => {
+    if (typeof document === "undefined" || !me) return;
+    document.title = name;
+    return () => {
+      document.title = "ReciclASO POP · AEDM";
+    };
+  }, [me, name]);
+
   if (!me) {
     const anonymousBody =
       status === "loading" ? (
@@ -136,15 +151,6 @@ export default function PerfilScreen() {
     );
   }
 
-  const name = me.username ? `@${me.username}` : me.display_name ?? "Tu cuenta";
-  const fullName = me.display_name?.trim() || name;
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.title = name;
-    return () => {
-      document.title = "ReciclASO POP · AEDM";
-    };
-  }, [name]);
   const openItem = (itemId: string) => {
     if (typeof window !== "undefined" && isAppMode()) {
       const bridge = new URLSearchParams(window.location.search).get("bridge");
