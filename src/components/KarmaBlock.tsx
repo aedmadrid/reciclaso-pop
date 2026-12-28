@@ -18,9 +18,9 @@ export interface KarmaBlockProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Bloque de karma con las tres líneas exactas del SPEC. */
+/** Bloque de karma con desglose de inicial, entregado, recibido y total. */
 export function KarmaBlock({ karma, title = "Karma", style }: KarmaBlockProps) {
-  const [granted, received, total] = karmaLines(karma);
+  const [initial, granted, received, total] = karmaLines(karma);
 
   return (
     <Card style={style}>
@@ -33,6 +33,7 @@ export function KarmaBlock({ karma, title = "Karma", style }: KarmaBlockProps) {
         <Text style={styles.title}>{title}</Text>
       </View>
       <View style={styles.lines}>
+        <Text style={styles.line}>{initial}</Text>
         <Text style={styles.line}>{granted}</Text>
         <Text style={styles.line}>{received}</Text>
         <Text style={[styles.line, styles.total]}>{total}</Text>
