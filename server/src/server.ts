@@ -77,6 +77,28 @@ export async function buildApp(
     );
   }
 
+  // Límite global por IP para evitar sobrecargar el VPS.
+  const globalLimiter = createRateLimiter({ windowMs: 60_000, max: 180 });
+  app.addHook("onRequest", async (request, reply) => {
+    const ip = request.ip || "unknown";
+    if (ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1") {
+      return;
+    }
+    const pathname = (request.raw.url ?? "/").split("?")[0] ?? "/";
+    // Healthcheck y assets estáticos no cuentan contra el límite.
+    if (pathname === "/api/health" || pathname.startsWith("/_expo/") || pathname.startsWith("/assets/")) {
+      return;
+    }
+    const result = globalLimiter.check(ip);
+    if (!result.allowed) {
+      reply.header("Retry-After", String(result.retryAfterSeconds));
+      return reply.code(429).send({
+        error: "demasiadas_peticiones",
+        message: "Demasiadas peticiones. Inténtalo de nuevo en unos segundos.",
+      });
+    }
+  });
+
   await app.register(cookie);
 
   await app.register(multipart, {
@@ -224,6 +246,16 @@ export async function start(): Promise<void> {
     process.exitCode = 1;
     return;
   }
+
+  // Si algo queda en estado fatal, salimos para que Docker reinicie el contenedor.
+  process.on("unhandledRejection", (reason) => {
+    console.error("unhandledRejection:", reason);
+    process.exit(1);
+  });
+  process.on("uncaughtException", (error) => {
+    console.error("uncaughtException:", error);
+    process.exit(1);
+  });
 
   const pool = createPool(config.databaseUrl);
 

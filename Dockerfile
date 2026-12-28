@@ -60,4 +60,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-CMD ["node", "server/server.js"]
+# Límite de heap para que un pico de memoria mate el proceso (y Docker lo
+# reinicie) en vez de tumbar el VPS por swap.
+CMD ["node", "--max-old-space-size=320", "server/server.js"]

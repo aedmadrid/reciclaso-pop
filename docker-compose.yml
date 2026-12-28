@@ -5,7 +5,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    init: true
     restart: unless-stopped
+    # Límites para que un pico no tumbe el VPS; si el proceso peta, se reinicia.
+    mem_limit: 512m
+    cpus: "1.0"
+    pids_limit: 256
     depends_on:
       db:
         condition: service_healthy
@@ -41,7 +46,11 @@ services:
 
   db:
     image: postgres:16-alpine
+    init: true
     restart: unless-stopped
+    mem_limit: 384m
+    cpus: "1.0"
+    pids_limit: 256
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-reciclaso}
       POSTGRES_USER: ${POSTGRES_USER:-reciclaso}
