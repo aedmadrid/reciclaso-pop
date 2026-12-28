@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, fonts } from "../theme/tokens";
 
@@ -16,6 +22,7 @@ export interface ShareButtonProps {
   title: string;
   label?: string;
   iconOnly?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
 /** Compartir con la Web Share API (o copiar el enlace si no está). */
@@ -24,6 +31,7 @@ export function ShareButton({
   title,
   label = "Compartir",
   iconOnly = false,
+  style,
 }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -68,6 +76,7 @@ export function ShareButton({
       }}
       style={({ pressed }) => [
         iconOnly ? styles.iconOnly : styles.button,
+        style,
         pressed && styles.pressed,
       ]}
     >

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { mediaUrl } from "../lib/api";
+import { ShareButton } from "./ShareButton";
 import { useFavorites } from "../lib/favorites";
 import type { Photo } from "../lib/types";
 import { colors, fonts } from "../theme/tokens";
@@ -11,6 +12,7 @@ export interface DesktopPhotoGalleryProps {
   photos: Photo[];
   title: string;
   itemId: string;
+  shareUrl?: string;
 }
 
 /** Galería grande del detalle: foto cuadrada, flechas, contador y corazones. */
@@ -18,6 +20,7 @@ export function DesktopPhotoGallery({
   photos,
   title,
   itemId,
+  shareUrl,
 }: DesktopPhotoGalleryProps) {
   const [index, setIndex] = useState(0);
   const { isFavorite, toggle } = useFavorites();
@@ -80,22 +83,33 @@ export function DesktopPhotoGallery({
         </>
       ) : null}
 
-      <Pressable
-        accessibilityLabel={
-          favorite
-            ? "Quitar de favoritos"
-            : "Añadir a favoritos"
-        }
-        accessibilityRole="button"
-        onPress={() => toggle(itemId)}
-        style={styles.heart}
-      >
-        <MaterialIcons
-          color={favorite ? colors.rojo : colors.negro}
-          name={favorite ? "favorite" : "favorite-border"}
-          size={20}
-        />
-      </Pressable>
+      <View style={styles.galleryActions}>
+        <Pressable
+          accessibilityLabel={
+            favorite
+              ? "Quitar de favoritos"
+              : "Añadir a favoritos"
+          }
+          accessibilityRole="button"
+          onPress={() => toggle(itemId)}
+          style={styles.heart}
+        >
+          <MaterialIcons
+            color={favorite ? colors.rojo : colors.negro}
+            name={favorite ? "favorite" : "favorite-border"}
+            size={20}
+          />
+        </Pressable>
+        {shareUrl ? (
+          <ShareButton
+            iconOnly
+            label="Compartir"
+            style={styles.shareCircle}
+            title={title}
+            url={shareUrl}
+          />
+        ) : null}
+      </View>
 
       {total > 1 ? (
         <View style={styles.thumbs}>
@@ -176,16 +190,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.blanco,
   },
-  heart: {
+  galleryActions: {
     position: "absolute",
     right: 14,
     bottom: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  heart: {
     width: 40,
     height: 40,
     borderRadius: 999,
     backgroundColor: colors.blanco,
     alignItems: "center",
     justifyContent: "center",
+  },
+  shareCircle: {
+    width: 40,
+    height: 40,
+    borderWidth: 0,
+    backgroundColor: colors.blanco,
   },
   thumbs: {
     flexDirection: "row",

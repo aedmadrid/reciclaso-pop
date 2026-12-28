@@ -244,12 +244,6 @@ export default function ItemScreen() {
             style={d.backButton}
             variant="ghost"
           />
-          {item ? (
-            <ShareButton
-              title={item.title}
-              url={siteUrl(`/item/${item.id}`)}
-            />
-          ) : null}
         </View>
 
         {loading ? <Spinner label="Cargando material…" padded /> : null}
@@ -268,6 +262,7 @@ export default function ItemScreen() {
               <DesktopPhotoGallery
                 itemId={item.id}
                 photos={item.photos}
+                shareUrl={siteUrl(`/item/${item.id}`)}
                 title={item.title}
               />
 
@@ -463,21 +458,9 @@ export default function ItemScreen() {
   return (
     <Screen>
       <View style={m.page}>
-        <View
-          style={[
-            d.topRow,
-            isAppMode() && { justifyContent: "flex-end" },
-          ]}
-        >
-          {isAppMode() ? null : backButton}
-          {item ? (
-            <ShareButton
-              iconOnly
-              title={item.title}
-              url={siteUrl(`/item/${item.id}`)}
-            />
-          ) : null}
-        </View>
+        {isAppMode() ? null : (
+          <View style={d.topRow}>{backButton}</View>
+        )}
 
         {loading ? <Spinner label="Cargando material…" padded /> : null}
 
@@ -494,6 +477,7 @@ export default function ItemScreen() {
             <DesktopPhotoGallery
               itemId={item.id}
               photos={item.photos}
+              shareUrl={siteUrl(`/item/${item.id}`)}
               title={item.title}
             />
 
