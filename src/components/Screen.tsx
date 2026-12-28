@@ -11,7 +11,7 @@ import {
   type Edge,
 } from "react-native-safe-area-context";
 import { colors } from "../theme/tokens";
-import { isSheetMode } from "../lib/appMode";
+import { isAppMode, isSheetMode } from "../lib/appMode";
 
 export interface ScreenProps extends PropsWithChildren {
   /** Por defecto la pantalla hace scroll. Desactívalo para webviews o mapas. */
@@ -55,8 +55,15 @@ export function Screen({
     );
   }
 
+  const effectiveEdges: readonly Edge[] =
+    isAppMode() &&
+    typeof navigator !== "undefined" &&
+    /Android/i.test(navigator.userAgent)
+      ? []
+      : edges;
+
   return (
-    <SafeAreaView edges={edges} style={[styles.safe, style]}>
+    <SafeAreaView edges={effectiveEdges} style={[styles.safe, style]}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={contentStyle}
