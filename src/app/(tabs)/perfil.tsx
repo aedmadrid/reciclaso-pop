@@ -125,6 +125,21 @@ export default function PerfilScreen() {
 
   const name = me.username ? `@${me.username}` : me.display_name ?? "Tu cuenta";
   const fullName = me.display_name?.trim() || name;
+  const openItem = (itemId: string) => {
+    if (typeof window !== "undefined" && isAppMode()) {
+      const bridge = new URLSearchParams(window.location.search).get("bridge");
+      const rn = (
+        window as unknown as {
+          ReactNativeWebView?: { postMessage?: (data: string) => void };
+        }
+      ).ReactNativeWebView;
+      if (bridge === "profile" && rn?.postMessage) {
+        rn.postMessage(JSON.stringify({ type: "reciclaso-open-item", id: itemId }));
+        return;
+      }
+    }
+    router.push({ pathname: "/item/[id]", params: { id: itemId } });
+  };
 
   const giftSheet = (
     <GiftSheet
@@ -277,12 +292,7 @@ export default function PerfilScreen() {
                     key={item.id}
                     footer={itemFooter(item)}
                     item={item}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/item/[id]",
-                        params: { id: item.id },
-                      })
-                    }
+                    onPress={() => openItem(item.id)}
                     showAuthor={false}
                     style={{ width: cardWidth }}
                   />
@@ -356,12 +366,7 @@ export default function PerfilScreen() {
               <ItemCard
                 key={item.id}
                 item={item}
-                onPress={() =>
-                  router.push({
-                    pathname: "/item/[id]",
-                    params: { id: item.id },
-                  })
-                }
+                onPress={() => openItem(item.id)}
                 showAuthor={false}
                 footer={
                   item.status === "disponible" ? (
