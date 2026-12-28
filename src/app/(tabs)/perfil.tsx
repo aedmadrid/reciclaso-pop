@@ -26,6 +26,7 @@ import { KarmaBlock } from "../../components/KarmaBlock";
 import { LoginCard } from "../../components/LoginCard";
 import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
+import { ShareButton, siteUrl } from "../../components/ShareButton";
 import { Spinner } from "../../components/Spinner";
 import { logout as clearSession, refreshSession, useSession } from "../../store/session";
 import { useTitleStyle } from "../../theme/title";
@@ -203,6 +204,14 @@ export default function PerfilScreen() {
                     <Badge label="Sin @usuario" tone="neutro" />
                   ) : null}
                 </View>
+                {me.username ? (
+                  <ShareButton
+                    iconOnly
+                    label="Compartir perfil"
+                    title={`${fullName} en ReciclASO POP`}
+                    url={siteUrl(`/persona/${me.username}`)}
+                  />
+                ) : null}
               </View>
             </Card>
 
@@ -304,6 +313,14 @@ export default function PerfilScreen() {
                 <Badge label="Sin @usuario" tone="neutro" />
               ) : null}
             </View>
+            {me.username ? (
+              <ShareButton
+                iconOnly
+                label="Compartir perfil"
+                title={`${fullName} en ReciclASO POP`}
+                url={siteUrl(`/persona/${me.username}`)}
+              />
+            ) : null}
           </View>
         </Card>
 
@@ -436,7 +453,8 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   identityText: {
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
     gap: space.xxs,
   },
   name: {

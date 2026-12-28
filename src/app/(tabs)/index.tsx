@@ -20,6 +20,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { KarmaRanking } from "../../components/KarmaRanking";
 import { ReportedItems } from "../../components/ReportedItems";
 import { Screen } from "../../components/Screen";
+import { ShareButton, siteUrl } from "../../components/ShareButton";
 import { Spinner } from "../../components/Spinner";
 import {
   feedUi,
@@ -136,6 +137,7 @@ function MobileFeed() {
             />
             <Text style={m.publishButtonText}>Publicar</Text>
           </Pressable>
+          <ShareButton iconOnly title="ReciclASO POP — AEDM" url={siteUrl("/")} />
         </View>
       </View>
 

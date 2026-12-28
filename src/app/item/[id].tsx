@@ -9,6 +9,7 @@ import { Card } from "../../components/Card";
 import { ContactButton } from "../../components/ContactButton";
 import { DesktopPage } from "../../components/DesktopPage";
 import { DesktopPhotoGallery } from "../../components/DesktopPhotoGallery";
+import { ShareButton, siteUrl } from "../../components/ShareButton";
 import { EmptyState } from "../../components/EmptyState";
 import { GiftSheet } from "../../components/GiftSheet";
 import { PageTitle } from "../../components/PageTitle";
@@ -242,6 +243,12 @@ export default function ItemScreen() {
             style={d.backButton}
             variant="ghost"
           />
+          {item ? (
+            <ShareButton
+              title={item.title}
+              url={siteUrl(`/item/${item.id}`)}
+            />
+          ) : null}
         </View>
 
         {loading ? <Spinner label="Cargando material…" padded /> : null}
@@ -455,7 +462,16 @@ export default function ItemScreen() {
   return (
     <Screen>
       <View style={m.page}>
-        <View style={d.topRow}>{backButton}</View>
+        <View style={d.topRow}>
+          {backButton}
+          {item ? (
+            <ShareButton
+              iconOnly
+              title={item.title}
+              url={siteUrl(`/item/${item.id}`)}
+            />
+          ) : null}
+        </View>
 
         {loading ? <Spinner label="Cargando material…" padded /> : null}
 
@@ -704,6 +720,9 @@ const styles = StyleSheet.create({
 const d = StyleSheet.create({
   topRow: {
     flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
   },
   backButton: {
     alignSelf: "flex-start",
