@@ -1,10 +1,10 @@
 import { Platform } from "react-native";
 
-/** Tope del cliente: las fotos se suben a WebP ≤ 150 KB para ahorrar datos. */
-export const MAX_PHOTO_BYTES = 150 * 1024;
+/** Tope del cliente: las fotos se suben a WebP ≤ 600 KB con buena nitidez. */
+export const MAX_PHOTO_BYTES = 600 * 1024;
 
 /** Lado mayor al que se reduce la foto antes de comprimir. */
-const MAX_SIDE = 1600;
+const MAX_SIDE = 2048;
 
 export interface PickerAssetLike {
   uri: string;
@@ -79,17 +79,16 @@ async function loadImage(blob: Blob): Promise<LoadedImage> {
 }
 
 /**
- * Recompresión en el cliente a WebP ≤ 150 KB. Baja tamaño y calidad por
- * pasos hasta que quepa; si ni así cupiera, sigue reduciendo y devuelve
- * siempre el mejor resultado (nunca falla por calidad).
+ * Recompresión en el cliente a WebP ≤ 600 KB. Baja tamaño y calidad por
+ * pasos suaves hasta que quepa, manteniendo buena nitidez.
  */
 async function compressToWebp(blob: Blob): Promise<Blob> {
   const image = await loadImage(blob);
   let best: Blob | null = null;
 
   try {
-    const sides = [MAX_SIDE, 1280, 1024, 800, 640, 480, 360, 280, 220, 160];
-    const qualities = [0.82, 0.72, 0.62, 0.52, 0.44, 0.36, 0.28, 0.2, 0.12];
+    const sides = [MAX_SIDE, 1600, 1280, 1024, 800, 640];
+    const qualities = [0.92, 0.86, 0.8, 0.72, 0.62, 0.5];
 
     for (const side of sides) {
       const scale = Math.min(1, side / Math.max(image.width, image.height));
@@ -102,6 +101,8 @@ async function compressToWebp(blob: Blob): Promise<Blob> {
       const context = canvas.getContext("2d");
       if (!context) break;
 
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
       context.drawImage(image.source, 0, 0, width, height);
 
       for (const quality of qualities) {

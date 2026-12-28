@@ -5,9 +5,9 @@ import sharp from "sharp";
 import { errors } from "./errors.js";
 
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-export const MAX_PHOTO_DIMENSION = 1_600;
-export const MAX_PHOTO_BYTES = 150 * 1024;
-export const MIN_WEBP_QUALITY = 40;
+export const MAX_PHOTO_DIMENSION = 2_048;
+export const MAX_PHOTO_BYTES = 600 * 1024;
+export const MIN_WEBP_QUALITY = 65;
 
 export interface ProcessedPhoto {
   data: Buffer;
@@ -36,8 +36,8 @@ function pipeline(input: Buffer, dimension: number): sharp.Sharp {
 }
 
 /**
- * Reencoda SIEMPRE a WebP: lado mayor ≤ 1600, EXIF fuera, y baja la calidad
- * (mínimo 40) hasta que pese ≤ 150 KB. Si a calidad 40 aún pesa demasiado,
+ * Reencoda SIEMPRE a WebP: lado mayor ≤ 2048, EXIF fuera, y baja la calidad
+ * (mínimo 65) hasta que pese ≤ 600 KB. Si a calidad 65 aún pesa demasiado,
  * reduce además el lado mayor para cumplir el límite.
  */
 export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
@@ -45,7 +45,7 @@ export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
 
   try {
     let dimension = MAX_PHOTO_DIMENSION;
-    let quality = 82;
+    let quality = 90;
     let output: { data: Buffer; info: sharp.OutputInfo };
 
     for (;;) {
@@ -56,13 +56,13 @@ export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
       if (output.info.size <= MAX_PHOTO_BYTES) break;
 
       if (quality > MIN_WEBP_QUALITY) {
-        quality = Math.max(MIN_WEBP_QUALITY, quality - 8);
+        quality = Math.max(MIN_WEBP_QUALITY, quality - 6);
         continue;
       }
 
       // Suelo de calidad: se reduce el tamaño para no entregar fotos enormes.
-      if (dimension <= 640) break;
-      dimension = Math.max(640, Math.round(dimension * 0.85));
+      if (dimension <= 960) break;
+      dimension = Math.max(960, Math.round(dimension * 0.85));
     }
 
     return {
