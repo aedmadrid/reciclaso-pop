@@ -38,6 +38,7 @@ export default function PerfilScreen() {
   const { me, status } = useSession();
   const sectionTitle = useTitleStyle("h2");
   const desktopView = useDesktop();
+  const appMode = isAppMode();
   const { width } = useWindowDimensions();
 
   const [giftItem, setGiftItem] = useState<Item | null>(null);
@@ -292,10 +293,12 @@ export default function PerfilScreen() {
             {me.items.length === 0 ? (
               <EmptyState
                 action={
-                  <Button
-                    label="Publicar algo"
-                    onPress={() => openPublishDialog()}
-                  />
+                  appMode ? undefined : (
+                    <Button
+                      label="Publicar algo"
+                      onPress={() => openPublishDialog()}
+                    />
+                  )
                 }
                 description="Lo que publiques aparecerá aquí con las opciones de marcar como entregado o borrar."
                 title="Todavía no has publicado nada"
@@ -359,10 +362,12 @@ export default function PerfilScreen() {
         {me.items.length === 0 ? (
           <EmptyState
             action={
-              <Button
-                label="Publicar algo"
-                onPress={() => openPublishDialog()}
-              />
+              appMode ? undefined : (
+                <Button
+                  label="Publicar algo"
+                  onPress={() => openPublishDialog()}
+                />
+              )
             }
             description="Lo que publiques aparecerá aquí con las opciones de marcar como entregado o borrar."
             title="Todavía no has publicado nada"
