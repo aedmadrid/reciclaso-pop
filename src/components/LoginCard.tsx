@@ -10,13 +10,15 @@ import { Card } from "./Card";
 export interface LoginCardProps {
   title?: string;
   description?: string;
+  /** Ruta a la que volver tras entrar (p. ej. el perfil que se quería ver). */
+  next?: string;
 }
 
 /**
  * Tarjeta para el estado anónimo. No hay formulario de login propio: el botón
  * inicia el OAuth público de VerificASO con PKCE desde el navegador.
  */
-export function LoginCard({ title, description }: LoginCardProps) {
+export function LoginCard({ title, description, next }: LoginCardProps) {
   const appMode = useAppMode();
 
   const finalTitle = title ?? (appMode ? "Abre ASO.app" : "Entra con VerificASO");
@@ -36,7 +38,7 @@ export function LoginCard({ title, description }: LoginCardProps) {
           icon={<MaterialIcons color={colors.negro} name="login" size={22} />}
           label="Entrar con VerificASO"
           onPress={() => {
-            void startLogin();
+            void startLogin(next);
           }}
         />
       ) : null}

@@ -35,80 +35,90 @@ export function DesktopPhotoGallery({
 
   return (
     <View style={styles.wrap}>
-      {photo ? (
-        <Image
-          accessibilityIgnoresInvertColors
-          accessibilityLabel={`Foto de ${title}`}
-          resizeMode="cover"
-          source={{ uri: mediaUrl(photo.id) }}
-          style={styles.photo}
-        />
-      ) : (
-        <View style={styles.empty}>
-          <MaterialIcons color={colors.gris3} name="image" size={48} />
-        </View>
-      )}
-
-      {total > 1 ? (
-        <>
-          <Pressable
-            accessibilityLabel="Foto anterior"
-            accessibilityRole="button"
-            onPress={() => go(-1)}
-            style={({ pressed }) => [
-              styles.arrow,
-              styles.arrowLeft,
-              pressed && styles.pressed,
-            ]}
-          >
-            <MaterialIcons color={colors.negro} name="chevron-left" size={26} />
-          </Pressable>
-          <Pressable
-            accessibilityLabel="Foto siguiente"
-            accessibilityRole="button"
-            onPress={() => go(1)}
-            style={({ pressed }) => [
-              styles.arrow,
-              styles.arrowRight,
-              pressed && styles.pressed,
-            ]}
-          >
-            <MaterialIcons color={colors.negro} name="chevron-right" size={26} />
-          </Pressable>
-          <View style={styles.counter}>
-            <Text style={styles.counterText}>
-              {Math.min(index + 1, total)}/{total}
-            </Text>
+      <View style={styles.stage}>
+        {photo ? (
+          <Image
+            accessibilityIgnoresInvertColors
+            accessibilityLabel={`Foto de ${title}`}
+            resizeMode="cover"
+            source={{ uri: mediaUrl(photo.id) }}
+            style={styles.photo}
+          />
+        ) : (
+          <View style={styles.empty}>
+            <MaterialIcons color={colors.gris3} name="image" size={48} />
           </View>
-        </>
-      ) : null}
+        )}
 
-      <View style={styles.galleryActions}>
-        <Pressable
-          accessibilityLabel={
-            favorite
-              ? "Quitar de favoritos"
-              : "Añadir a favoritos"
-          }
-          accessibilityRole="button"
-          onPress={() => toggle(itemId)}
-          style={styles.heart}
-        >
-          <MaterialIcons
-            color={favorite ? colors.rojo : colors.negro}
-            name={favorite ? "favorite" : "favorite-border"}
-            size={20}
-          />
-        </Pressable>
-        {shareUrl ? (
-          <ShareButton
-            iconOnly
-            label="Compartir"
-            style={styles.shareCircle}
-            title={title}
-            url={shareUrl}
-          />
+        {total > 1 ? (
+          <>
+            <Pressable
+              accessibilityLabel="Foto anterior"
+              accessibilityRole="button"
+              onPress={() => go(-1)}
+              style={({ pressed }) => [
+                styles.arrow,
+                styles.arrowLeft,
+                pressed && styles.pressed,
+              ]}
+            >
+              <MaterialIcons
+                color={colors.negro}
+                name="chevron-left"
+                size={26}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Foto siguiente"
+              accessibilityRole="button"
+              onPress={() => go(1)}
+              style={({ pressed }) => [
+                styles.arrow,
+                styles.arrowRight,
+                pressed && styles.pressed,
+              ]}
+            >
+              <MaterialIcons
+                color={colors.negro}
+                name="chevron-right"
+                size={26}
+              />
+            </Pressable>
+            <View style={styles.counter}>
+              <Text style={styles.counterText}>
+                {Math.min(index + 1, total)}/{total}
+              </Text>
+            </View>
+          </>
         ) : null}
+
+        <View style={styles.galleryActions}>
+          <Pressable
+            accessibilityLabel={
+              favorite
+                ? "Quitar de favoritos"
+                : "Añadir a favoritos"
+            }
+            accessibilityRole="button"
+            onPress={() => toggle(itemId)}
+            style={styles.heart}
+          >
+            <MaterialIcons
+              color={favorite ? colors.rojo : colors.negro}
+              name={favorite ? "favorite" : "favorite-border"}
+              size={20}
+            />
+          </Pressable>
+          {shareUrl ? (
+            <ShareButton
+              iconOnly
+              label="Compartir"
+              style={styles.shareCircle}
+              title={title}
+              url={shareUrl}
+            />
+          ) : null}
+        </View>
       </View>
 
       {total > 1 ? (
@@ -140,6 +150,9 @@ export function DesktopPhotoGallery({
 const styles = StyleSheet.create({
   wrap: {
     gap: 10,
+  },
+  stage: {
+    position: "relative",
   },
   photo: {
     width: "100%",

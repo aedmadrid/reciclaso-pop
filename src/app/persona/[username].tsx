@@ -11,10 +11,12 @@ import { DesktopItemCard } from "../../components/DesktopItemCard";
 import { EmptyState } from "../../components/EmptyState";
 import { ItemCard } from "../../components/ItemCard";
 import { KarmaBlock } from "../../components/KarmaBlock";
+import { LoginCard } from "../../components/LoginCard";
 import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
 import { Spinner } from "../../components/Spinner";
-import { getPerson, messageForError } from "../../lib/api";
+import { isAppMode } from "../../lib/appMode";
+import { ApiError, getPerson, messageForError } from "../../lib/api";
 import { useDesktop } from "../../lib/responsive";
 import type { Person } from "../../lib/types";
 import { useSession } from "../../store/session";
@@ -29,13 +31,15 @@ export default function PersonaScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ username?: string | string[] }>();
   const username = firstParam(params.username);
-  const { me } = useSession();
+  const { me, status } = useSession();
   const desktopView = useDesktop();
+  const appMode = isAppMode();
   const { width } = useWindowDimensions();
 
   const [person, setPerson] = useState<Person | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
 
   const load = useCallback(async () => {
     if (!username) {
@@ -49,6 +53,11 @@ export default function PersonaScreen() {
     try {
       setPerson(await getPerson(username));
     } catch (loadError) {
+      if (loadError instanceof ApiError && loadError.status === 401) {
+        setAuthRequired(true);
+        setPerson(null);
+        return;
+      }
       setError(messageForError(loadError));
     } finally {
       setLoading(false);
@@ -56,8 +65,16 @@ export default function PersonaScreen() {
   }, [username]);
 
   useEffect(() => {
+    if (status !== "ready") return;
+    if (!me) {
+      setPerson(null);
+      setError(null);
+      setAuthRequired(false);
+      setLoading(false);
+      return;
+    }
     void load();
-  }, [load, me?.sub]);
+  }, [load, me?.sub, status]);
 
   const name = person?.username ? `@${person.username}` : `@${username}`;
   const fullName = person?.display_name?.trim() || name;
@@ -68,6 +85,56 @@ export default function PersonaScreen() {
       document.title = "ReciclASO POP · AEDM";
     };
   }, [name]);
+
+  // Sin sesión de VerificASO no se enseña el perfil (ni se pide a la API).
+  if (status === "loading" || !me || authRequired) {
+    const waiting = status === "loading";
+    const body = waiting ? (
+      <Spinner label="Cargando perfil…" padded />
+    ) : (
+      <LoginCard
+        description="Los perfiles solo se pueden ver con una sesión de VerificASO."
+        next={`/persona/${encodeURIComponent(username)}`}
+        title="Entra con VerificASO"
+      />
+    );
+
+    if (desktopView) {
+      return (
+        <DesktopPage>
+          {appMode ? null : (
+            <View style={d.topRow}>
+              <PressableBack onPress={() => router.navigate("/")} />
+            </View>
+          )}
+          <View style={styles.body}>{body}</View>
+        </DesktopPage>
+      );
+    }
+
+    return (
+      <Screen>
+        <PageTitle subtitle="Perfil público" title={name} />
+        <View style={styles.body}>
+          {appMode ? null : (
+            <Button
+              icon={
+                <MaterialIcons
+                  color={colors.gris5}
+                  name="arrow-back"
+                  size={22}
+                />
+              }
+              label="Volver al feed"
+              onPress={() => router.navigate("/")}
+              variant="ghost"
+            />
+          )}
+          {body}
+        </View>
+      </Screen>
+    );
+  }
 
   if (desktopView) {
     const available = Math.max(
@@ -83,9 +150,11 @@ export default function PersonaScreen() {
 
     return (
       <DesktopPage>
-        <View style={d.topRow}>
-          <PressableBack onPress={() => router.navigate("/")} />
-        </View>
+        {appMode ? null : (
+          <View style={d.topRow}>
+            <PressableBack onPress={() => router.navigate("/")} />
+          </View>
+        )}
         {loading ? <Spinner label="Cargando perfil…" padded /> : null}
         {!loading && error ? (
           <EmptyState
@@ -157,14 +226,16 @@ export default function PersonaScreen() {
       <PageTitle subtitle="Perfil público" title={name} />
 
       <View style={styles.body}>
-        <Button
-          icon={
-            <MaterialIcons color={colors.gris5} name="arrow-back" size={22} />
-          }
-          label="Volver al feed"
-          onPress={() => router.navigate("/")}
-          variant="ghost"
-        />
+        {appMode ? null : (
+          <Button
+            icon={
+              <MaterialIcons color={colors.gris5} name="arrow-back" size={22} />
+            }
+            label="Volver al feed"
+            onPress={() => router.navigate("/")}
+            variant="ghost"
+          />
+        )}
 
         {loading ? <Spinner label="Cargando perfil…" padded /> : null}
 

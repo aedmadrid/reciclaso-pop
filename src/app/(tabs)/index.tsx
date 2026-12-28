@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -31,6 +31,8 @@ import { useFavorites } from "../../lib/favorites";
 import { useDesktop } from "../../lib/responsive";
 import { useFeedData } from "../../lib/useFeedData";
 import { openPublishDialog } from "../../lib/publishState";
+import { isAppMode } from "../../lib/appMode";
+import { postNativeMessage } from "../../lib/nativeLink";
 import { startLogin } from "../../store/session";
 import { colors, fonts, space, typography } from "../../theme/tokens";
 import { desktop } from "../../theme/desktop";
@@ -42,8 +44,24 @@ const MOBILE_FILTERS: Array<{ key: StatusFilter; label: string }> = [
   { key: "karma", label: "Más karma" },
 ];
 
+/** En app la portada es la lista nativa: si caemos en el feed web, volvemos. */
+function AppFeedRedirect() {
+  const sent = useRef(false);
+  useEffect(() => {
+    if (sent.current) return;
+    sent.current = true;
+    postNativeMessage({ type: "reciclaso-open-feed" });
+  }, []);
+  return (
+    <View style={styles.appRedirect}>
+      <Spinner label="Abriendo ReciclASO…" />
+    </View>
+  );
+}
+
 export default function FeedScreen() {
   const desktopView = useDesktop();
+  if (isAppMode()) return <AppFeedRedirect />;
   if (desktopView) return <DesktopFeed />;
   return <MobileFeed />;
 }
@@ -422,6 +440,10 @@ function DesktopFeed() {
 }
 
 const styles = StyleSheet.create({
+  appRedirect: {
+    flex: 1,
+    justifyContent: "center",
+  },
   gridRow: {
     gap: 12,
     marginBottom: 18,

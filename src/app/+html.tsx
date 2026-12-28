@@ -52,6 +52,16 @@ export default function Root({ children }: PropsWithChildren) {
             __html: `html,body{background:#fdfdfd;color:#040406}body{margin:0}`,
           }}
         />
+        {sheetMode ? (
+          // En modo hoja la altura la manda el contenido, no el viewport del
+          // WebView: si #root hereda height:100%, al crecer el WebView la
+          // página se estira otra vez y la hoja gana scroll infinito.
+          <style
+            dangerouslySetInnerHTML={{
+              __html: `html,body,#root{height:auto!important;min-height:0!important}#root{display:block!important}body{overflow:hidden!important}`,
+            }}
+          />
+        ) : null}
         <script dangerouslySetInnerHTML={{ __html: bootstrap }} />
         {headNodes}
       </head>

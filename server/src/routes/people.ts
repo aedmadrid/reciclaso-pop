@@ -3,7 +3,6 @@ import {
   getUserByUsername,
   readBearerToken,
   requireIdentity,
-  resolveIdentity,
   sha256Hex,
 } from "../auth.js";
 import type { AppContext } from "../context.js";
@@ -43,12 +42,13 @@ export async function registerPeopleRoutes(
   });
 
   /**
-   * GET /api/people/:username — perfil público. El karma se lee de VerificASO;
-   * sin sesión no se expone ni avatar ni nombre: solo username, karma e items.
+   * GET /api/people/:username — perfil de una persona. Requiere sesión de
+   * VerificASO: sin ella no se puede ver ni el perfil ni sus reciclajes.
    */
   app.get<{ Params: { username: string } }>(
     "/api/people/:username",
     async (request) => {
+      const identity = await requireIdentity(request, pool, config);
       const username = normalizeUsername(request.params.username);
       if (!username) throw errors.personaNoEncontrada();
 
@@ -77,14 +77,9 @@ export async function registerPeopleRoutes(
       if (!publicKarma) throw errors.personaNoEncontrada();
 
       const local = await getUserByUsername(pool, username);
-      const identity = await resolveIdentity(request, pool, config);
-      const items = await listItemsByAuthor(
-        pool,
-        publicKarma.user_id,
-        identity !== null,
-      );
+      const items = await listItemsByAuthor(pool, publicKarma.user_id, true);
 
-      const payload: Record<string, unknown> = {
+      return {
         username: publicKarma.username ?? username,
         karma: {
           initial: publicKarma.initial,
@@ -93,17 +88,12 @@ export async function registerPeopleRoutes(
           total: publicKarma.total,
         },
         items,
-        isMe: identity?.sub === publicKarma.user_id,
+        isMe: identity.sub === publicKarma.user_id,
+        // El nombre y el avatar salen del directorio local (caché de
+        // userinfo); el karma siempre de VerificASO.
+        display_name: local?.display_name ?? null,
+        avatar_url: local?.avatar_url ?? null,
       };
-
-      // El nombre y el avatar salen del directorio local (caché de userinfo);
-      // el karma siempre de VerificASO.
-      if (identity) {
-        payload.display_name = local?.display_name ?? null;
-        payload.avatar_url = local?.avatar_url ?? null;
-      }
-
-      return payload;
     },
   );
 }
