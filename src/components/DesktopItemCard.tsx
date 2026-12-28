@@ -138,7 +138,7 @@ export function DesktopItemCard({
             {item.title}
           </Text>
           <Text numberOfLines={1} style={styles.meta}>
-            {meta}
+            {meta} · {item.views_count ?? 0} vis. · {item.favorites_count ?? 0} favs
           </Text>
         </View>
       </Pressable>

@@ -330,6 +330,31 @@ export default function ItemScreen() {
                   {item.status === "regalado" ? "Ya entregado" : "Disponible"}
                 </Text>
 
+                <View style={d.statsRow}>
+                  <View style={d.statItem}>
+                    <MaterialIcons
+                      color={colors.gris4}
+                      name="visibility"
+                      size={16}
+                    />
+                    <Text style={d.statText}>
+                      {item.views_count ?? 0}{" "}
+                      {(item.views_count ?? 0) === 1 ? "visita" : "visitas"}
+                    </Text>
+                  </View>
+                  <View style={d.statItem}>
+                    <MaterialIcons
+                      color={colors.gris4}
+                      name="favorite-border"
+                      size={16}
+                    />
+                    <Text style={d.statText}>
+                      {item.favorites_count ?? 0}{" "}
+                      {(item.favorites_count ?? 0) === 1 ? "fav" : "favs"}
+                    </Text>
+                  </View>
+                </View>
+
                 {error ? (
                   <Text accessibilityLiveRegion="polite" style={d.error}>
                     {error}
@@ -551,6 +576,31 @@ export default function ItemScreen() {
               <Text style={d.price}>
                 {item.status === "regalado" ? "Ya entregado" : "Disponible"}
               </Text>
+
+              <View style={d.statsRow}>
+                <View style={d.statItem}>
+                  <MaterialIcons
+                    color={colors.gris4}
+                    name="visibility"
+                    size={16}
+                  />
+                  <Text style={d.statText}>
+                    {item.views_count ?? 0}{" "}
+                    {(item.views_count ?? 0) === 1 ? "visita" : "visitas"}
+                  </Text>
+                </View>
+                <View style={d.statItem}>
+                  <MaterialIcons
+                    color={colors.gris4}
+                    name="favorite-border"
+                    size={16}
+                  />
+                  <Text style={d.statText}>
+                    {item.favorites_count ?? 0}{" "}
+                    {(item.favorites_count ?? 0) === 1 ? "fav" : "favs"}
+                  </Text>
+                </View>
+              </View>
 
               {error ? (
                 <Text accessibilityLiveRegion="polite" style={d.error}>
@@ -876,6 +926,21 @@ const d = StyleSheet.create({
     fontSize: 30,
     lineHeight: 36,
     color: colors.negro,
+  },
+  statsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  statItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  statText: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.gris4,
   },
   actions: {
     gap: 8,

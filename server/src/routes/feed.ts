@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { resolveIdentity } from "../auth.js";
 import type { AppContext } from "../context.js";
@@ -6,7 +7,9 @@ import {
   countReports,
   getItemDetail,
   ITEM_SELECT,
+  loadItemStats,
   loadPhotosByItem,
+  recordItemView,
   serializeItem,
 } from "../items.js";
 import type { ItemRow } from "../models.js";
@@ -57,14 +60,21 @@ export async function registerFeedRoutes(
     const page = hasMore ? result.rows.slice(0, limit) : result.rows;
     const last = page[page.length - 1];
 
-    const photos = await loadPhotosByItem(
-      pool,
-      page.map((row) => row.id),
-    );
+    const ids = page.map((row) => row.id);
+    const [photos, stats] = await Promise.all([
+      loadPhotosByItem(pool, ids),
+      loadItemStats(pool, ids),
+    ]);
 
     return {
       items: page.map((row) =>
-        serializeItem(row, photos.get(row.id) ?? [], includeAuthor),
+        serializeItem(
+          row,
+          photos.get(row.id) ?? [],
+          includeAuthor,
+          undefined,
+          stats.get(row.id),
+        ),
       ),
       nextCursor:
         hasMore && last ? encodeCursor(last.created_at, last.id) : null,
@@ -76,6 +86,16 @@ export async function registerFeedRoutes(
     "/api/items/:id",
     async (request) => {
       const identity = await resolveIdentity(request, pool, config);
+      const ua =
+        typeof request.headers["user-agent"] === "string"
+          ? request.headers["user-agent"]
+          : "";
+      const viewerKey = identity
+        ? `u:${identity.sub}`
+        : `ip:${createHash("sha256").update(`${request.ip}|${ua}`).digest("hex").slice(0, 24)}`;
+      await recordItemView(pool, request.params.id, viewerKey).catch(
+        () => undefined,
+      );
       const item = await getItemDetail(pool, request.params.id, identity !== null);
       if (!item) throw errors.itemNoEncontrado();
       if (identity?.is_admin) {

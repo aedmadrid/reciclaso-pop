@@ -19,6 +19,7 @@ import { createRateLimiter } from "./rateLimit.js";
 import { MAX_UPLOAD_BYTES } from "./photos.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerDeleteRoutes } from "./routes/delete.js";
+import { registerFavoriteRoutes } from "./routes/favorite.js";
 import { registerFeedRoutes } from "./routes/feed.js";
 import { registerGiftRoutes } from "./routes/gift.js";
 import { registerHealthRoutes } from "./routes/health.js";
@@ -105,6 +106,7 @@ export async function buildApp(
   await registerItemRoutes(app, context);
   await registerGiftRoutes(app, context);
   await registerDeleteRoutes(app, context);
+  await registerFavoriteRoutes(app, context);
   await registerUpdateRoutes(app, context);
   await registerPeopleRoutes(app, context);
   await registerReportRoutes(app, context);

@@ -1,6 +1,25 @@
 import { useEffect, useState } from "react";
+import { setItemFavorite } from "./api";
 
 const STORAGE_KEY = "rso_favoritos";
+const CLIENT_ID_KEY = "rso_client_id";
+
+function getClientId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    let id = window.localStorage.getItem(CLIENT_ID_KEY);
+    if (!id) {
+      id =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      window.localStorage.setItem(CLIENT_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return "";
+  }
+}
 
 let ids: string[] = [];
 let loaded = false;
@@ -68,12 +87,14 @@ function getFavorites(): string[] {
 /** Marca o desmarca un material como favorito (persistente en localStorage). */
 export function toggleFavorite(itemId: string): void {
   ensureLoaded();
-  ids = ids.includes(itemId)
-    ? ids.filter((id) => id !== itemId)
-    : [...ids, itemId];
+  const isAdding = !ids.includes(itemId);
+  ids = isAdding
+    ? [...ids, itemId]
+    : ids.filter((id) => id !== itemId);
   persist();
   notifyNative();
   emit();
+  void setItemFavorite(itemId, isAdding, getClientId()).catch(() => undefined);
 }
 
 /**

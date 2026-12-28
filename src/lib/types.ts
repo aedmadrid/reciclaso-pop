@@ -37,6 +37,8 @@ export interface Item {
   created_at: string;
   photos: Photo[];
   author: Author | null;
+  views_count?: number;
+  favorites_count?: number;
   /** Solo llega para admins de VerificASO. */
   reports_count?: number;
 }

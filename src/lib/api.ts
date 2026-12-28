@@ -271,6 +271,18 @@ export async function updateItem(
   return result.item;
 }
 
+/** POST /api/items/:id/favorite — sincroniza el favorito para el conteo. */
+export function setItemFavorite(
+  id: string,
+  favorite: boolean,
+  clientId?: string,
+): Promise<{ favorites_count: number }> {
+  return request<{ favorites_count: number }>(
+    `/items/${encodeURIComponent(id)}/favorite`,
+    jsonInit("POST", { favorite, client_id: clientId }),
+  );
+}
+
 /** Mensaje legible para cualquier error de la API. */
 export function messageForError(error: unknown): string {
   if (error instanceof ApiError) return error.message;
