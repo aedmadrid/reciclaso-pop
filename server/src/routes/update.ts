@@ -143,7 +143,7 @@ export async function registerUpdateRoutes(
             item.id,
           ]);
           for (const photo of processed) {
-            const saved = await storePhoto(config.uploadDir, photo);
+            const saved = await storePhoto(config.photosDir, photo);
             stored.push(saved);
             await client.query(
               `insert into item_photos (item_id, position, file, bytes, width, height)
@@ -159,7 +159,7 @@ export async function registerUpdateRoutes(
             );
           }
           for (const row of old.rows) {
-            await removePhotoFile(config.uploadDir, row.file);
+            await removePhotoFile(config.photosDir, row.file);
           }
         }
 
@@ -188,7 +188,7 @@ export async function registerUpdateRoutes(
         }
         client.release();
         await Promise.all(
-          stored.map((photo) => removePhotoFile(config.uploadDir, photo.file)),
+          stored.map((photo) => removePhotoFile(config.photosDir, photo.file)),
         );
         throw error;
       }
