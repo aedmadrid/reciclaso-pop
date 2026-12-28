@@ -170,7 +170,6 @@ export default function PersonaScreen() {
                 <View style={d.identity}>
                   <Avatar
                     label={name}
-                    round
                     size={64}
                     uri={person.avatar_url ?? undefined}
                   />

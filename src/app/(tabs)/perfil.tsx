@@ -226,7 +226,6 @@ export default function PerfilScreen() {
               <View style={styles.identity}>
                 <Avatar
                   label={name}
-                  round
                   size={64}
                   uri={me.avatar_url ?? undefined}
                 />

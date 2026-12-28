@@ -5,21 +5,26 @@ export interface AvatarProps {
   uri?: string | null;
   label: string;
   size?: number;
-  /** Círculo (layout de escritorio, estilo Wallapop) en vez de cuadrado. */
+  /** Círculo completo; por defecto usa squircle como ProfileAvatar de ASO.app. */
   round?: boolean;
 }
 
-/** Avatar cuadrado (esquinas rectas) o inicial si no hay foto. */
+/** Avatar squircle (como en ASO.app) o círculo si `round`, con inicial si no hay foto. */
 export function Avatar({ uri, label, size = 32, round }: AvatarProps) {
   const initial = label.replace(/^@/, "").trim().charAt(0).toUpperCase() || "?";
+  const squircleRadius = Math.max(6, Math.round(size * 0.25));
 
   return (
     <View
       accessibilityLabel={label}
       style={[
         styles.wrap,
-        round && styles.round,
-        { width: size, height: size },
+        {
+          width: size,
+          height: size,
+          borderRadius: round ? 999 : squircleRadius,
+          borderCurve: "continuous",
+        } as never,
       ]}
     >
       {uri ? (
