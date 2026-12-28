@@ -247,6 +247,18 @@ export async function deleteItem(id: string): Promise<Item> {
   return result.item;
 }
 
+/** POST /api/items/:id/update — editar título y descripción (solo el autor). */
+export async function updateItem(
+  id: string,
+  input: { title: string; description: string },
+): Promise<Item> {
+  const result = await request<{ item: Item }>(
+    `/items/${encodeURIComponent(id)}/update`,
+    jsonInit("POST", input),
+  );
+  return result.item;
+}
+
 /** Mensaje legible para cualquier error de la API. */
 export function messageForError(error: unknown): string {
   if (error instanceof ApiError) return error.message;

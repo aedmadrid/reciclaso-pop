@@ -7,13 +7,14 @@ import { Card } from "./Card";
 import { Field } from "./Field";
 import { LoginCard } from "./LoginCard";
 import { Spinner } from "./Spinner";
-import { ApiError, createItem, messageForError } from "../lib/api";
+import { ApiError, createItem, messageForError, updateItem } from "../lib/api";
 import {
   preparePhoto,
   releasePreparedPhoto,
   type PreparedPhoto,
 } from "../lib/image";
 import { refreshSession, useSession } from "../store/session";
+import type { Item } from "../lib/types";
 import { colors, space, typography } from "../theme/tokens";
 
 type Source = "camera" | "library";
@@ -167,10 +168,16 @@ export interface PublishFormProps {
   onPublished?: (itemId: string) => void;
   /** Sin padding exterior (para hojas y popovers). */
   flush?: boolean;
+  /** Modo edición: prefiel y actualiza en vez de crear. */
+  editItem?: Item | null;
 }
 
 /** Formulario de publicación reutilizado en página, bottom sheet y popover. */
-export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
+export function PublishForm({
+  onPublished,
+  flush = false,
+  editItem = null,
+}: PublishFormProps) {
   const router = useRouter();
   const { me, status } = useSession();
 
@@ -192,6 +199,16 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
   useEffect(() => {
     photosRef.current = photos;
   }, [photos]);
+
+  const editing = editItem !== null;
+  useEffect(() => {
+    if (!editItem) return;
+    setTitle(editItem.title);
+    setDescription(editItem.description);
+    setTitleError(null);
+    setDescriptionError(null);
+    setError(null);
+  }, [editItem]);
 
   useEffect(
     () => () => {
@@ -270,7 +287,7 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
       setDescriptionError(null);
     }
 
-    if (photos.length < 1 || photos.length > 4) {
+    if (!editing && (photos.length < 1 || photos.length > 4)) {
       setPhotosError("Añade entre 1 y 4 fotos.");
       valid = false;
     } else {
@@ -282,21 +299,31 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
     setSubmitting(true);
     setError(null);
     try {
-      const item = await createItem({
-        title: cleanTitle,
-        description: cleanDescription,
-        photos: photos.map((photo) =>
-          photo.file
-            ? photo.file
-            : { uri: photo.uri, name: photo.name, type: photo.type },
-        ),
-      });
+      let itemId: string;
+      if (editItem) {
+        const item = await updateItem(editItem.id, {
+          title: cleanTitle,
+          description: cleanDescription,
+        });
+        itemId = item.id;
+      } else {
+        const item = await createItem({
+          title: cleanTitle,
+          description: cleanDescription,
+          photos: photos.map((photo) =>
+            photo.file
+              ? photo.file
+              : { uri: photo.uri, name: photo.name, type: photo.type },
+          ),
+        });
+        itemId = item.id;
+        resetForm();
+      }
 
-      resetForm();
       await refreshSession().catch(() => undefined);
-      if (onPublished) onPublished(item.id);
+      if (onPublished) onPublished(itemId);
       else
-        router.push({ pathname: "/item/[id]", params: { id: item.id } });
+        router.push({ pathname: "/item/[id]", params: { id: itemId } });
     } catch (submitError) {
       setError(messageForError(submitError));
       if (submitError instanceof ApiError && submitError.status === 401) {
@@ -305,7 +332,16 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
     } finally {
       setSubmitting(false);
     }
-  }, [description, onPublished, photos, resetForm, router, title]);
+  }, [
+    description,
+    editing,
+    editItem,
+    onPublished,
+    photos,
+    resetForm,
+    router,
+    title,
+  ]);
 
   if (!me) {
     return (
@@ -351,6 +387,7 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
         <Text style={styles.counter}>{description.length}/600</Text>
       </Card>
 
+      {editing ? null : (
       <Card title="Fotos">
         <Text style={styles.note}>
           Hasta 4 fotos.
@@ -425,6 +462,7 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
           />
         </View>
       </Card>
+      )}
 
       {error ? (
         <View style={styles.errorBox}>
@@ -436,12 +474,27 @@ export function PublishForm({ onPublished, flush = false }: PublishFormProps) {
 
       <Button
         disabled={submitting || picking}
-        label="Publicar"
+        label={editing ? "Actualizar" : "Publicar"}
         loading={submitting}
         onPress={() => {
           void submit();
         }}
       />
+      {editing ? (
+        <Button
+          disabled={submitting}
+          label="Cancelar"
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else if (editItem)
+              router.replace({
+                pathname: "/item/[id]",
+                params: { id: editItem.id },
+              });
+          }}
+          variant="ghost"
+        />
+      ) : null}
     </View>
   );
 }
