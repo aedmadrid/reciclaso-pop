@@ -25,7 +25,7 @@ export function DesktopPage({
 }: DesktopPageProps) {
   return (
     <View style={styles.root}>
-      <DesktopHeader />
+      <DesktopHeader maxWidth={maxWidth} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         style={styles.scroll}

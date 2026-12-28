@@ -331,7 +331,7 @@ export default function ItemScreen() {
                   <View style={d.infoText}>
                     <Text style={d.infoTitle}>Karma al recibirlo</Text>
                     <Text style={d.infoDesc}>
-                      Quien lo recibe resta 1 karma. Empiezas con 5.
+                      Quien lo recibe resta 1 karma.
                     </Text>
                   </View>
                 </View>

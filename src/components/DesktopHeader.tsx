@@ -20,8 +20,15 @@ const FILTERS: Array<{ key: StatusFilter; label: string }> = [
   { key: "favoritos", label: "Mis favoritos" },
 ];
 
+export interface DesktopHeaderProps {
+  /** Mismo ancho máximo que el contenido de la página. */
+  maxWidth?: number;
+}
+
 /** Cabecera blanca tipo Wallapop: marca, buscador y acciones. */
-export function DesktopHeader() {
+export function DesktopHeader({
+  maxWidth = desktop.maxWidth,
+}: DesktopHeaderProps) {
   const router = useRouter();
   const { me } = useSession();
   const ui = useFeedUi();
@@ -32,7 +39,7 @@ export function DesktopHeader() {
     : me?.display_name ?? "Mi perfil";
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { maxWidth }]}>
       <View style={styles.row}>
         <Pressable
           accessibilityLabel="ReciclASO POP, ir al feed"
@@ -182,14 +189,14 @@ export function DesktopHeader() {
 
 const styles = StyleSheet.create({
   root: {
+    width: "100%",
+    alignSelf: "center",
     backgroundColor: colors.blanco,
     borderBottomWidth: 1,
     borderBottomColor: desktop.border,
   },
   row: {
     width: "100%",
-    maxWidth: desktop.maxWidth,
-    alignSelf: "center",
     paddingHorizontal: desktop.pagePadding,
     paddingVertical: 14,
     flexDirection: "row",
@@ -303,8 +310,6 @@ const styles = StyleSheet.create({
   },
   categoriesInner: {
     width: "100%",
-    maxWidth: desktop.maxWidth,
-    alignSelf: "center",
     paddingHorizontal: desktop.pagePadding,
     height: 46,
     flexDirection: "row",
