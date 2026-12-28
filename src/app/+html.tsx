@@ -52,14 +52,6 @@ export default function Root({ children }: PropsWithChildren) {
             __html: `html,body{background:#fdfdfd;color:#040406}body{margin:0}`,
           }}
         />
-        {sheetMode === "1" ? (
-          <style
-            dangerouslySetInnerHTML={{
-              __html:
-                "html,body,#root{height:auto!important;min-height:0!important;overflow:visible!important}",
-            }}
-          />
-        ) : null}
         <script dangerouslySetInnerHTML={{ __html: bootstrap }} />
         {headNodes}
       </head>

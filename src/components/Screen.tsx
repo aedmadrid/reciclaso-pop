@@ -46,7 +46,10 @@ export function Screen({
 
   if (isSheetMode()) {
     return (
-      <View style={[styles.sheetContent, padded && styles.padded, contentContainerStyle]}>
+      <View
+        nativeID="rso-sheet-content"
+        style={[styles.sheetContent, padded && styles.padded, contentContainerStyle]}
+      >
         {children}
       </View>
     );
@@ -85,6 +88,5 @@ const styles = StyleSheet.create({
   },
   sheetContent: {
     backgroundColor: colors.blanco,
-    flexGrow: 1,
   },
 });
