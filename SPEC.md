@@ -21,7 +21,9 @@ Dentro:
 
 Fuera (documentado, no se implementa aún):
 
-- opciones de contacto (chat, email, teléfono): **no existen**. El diseño deja hueco para ellas;
+- opciones de contacto más allá del chat de ASO.app: email, teléfono y mensajería propia **no existen**;
+  con sesión iniciada, la ficha del material ofrece **Contactar**, que abre
+  `asoapp://chat/user/<@usuario>` (chat 1-1 nativo de ASO.app) con el autor;
 - notificaciones push, moderación, reportes, búsqueda avanzada, edición de items;
 - que la web de VerificASO pinte ese karma en el perfil: fase aparte (`aso-portal`);
 - app nativa publicada: por ahora se consume como **build web** dentro del webview de ASO.app.
@@ -217,6 +219,15 @@ rectas, `blanco #fdfdfd`, `negro #040406`, verde `#36e452` para la acción princ
 
 Regalar abre una hoja (`Sheet`) con un campo de búsqueda por `@usuario` y confirmación explícita:
 «Vas a dar este material a @x: tú +1 karma, @x −1 karma. No se puede deshacer.»
+
+**Escritorio (≥ 960 px, fuera de `?app=1`):** layout tipo Wallapop con cabecera
+blanca (marca, buscador con filtro/orden en cliente, Entrar/Perfil y Publicar),
+barra de filtros (Todo · Disponibles · Regalados), rejilla de tarjetas con foto
+cuadrada y pills «Regalo»/«Gratis» y ficha en dos columnas (galería + tarjeta
+de acción, autor y karma). En móvil y dentro de ASO.app se mantiene el layout
+anterior. Con sesión, si el material está disponible y no es propio y el autor
+tiene `@usuario`, aparece **Contactar** (web: `<a href="asoapp://chat/user/<@usuario>">`,
+que el webview de ASO.app intercepta para abrir el chat nativo).
 
 ## 8. Despliegue
 

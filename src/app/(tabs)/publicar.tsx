@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { DesktopHeading, DesktopPage } from "../../components/DesktopPage";
 import { Field } from "../../components/Field";
 import { LoginCard } from "../../components/LoginCard";
 import { PageTitle } from "../../components/PageTitle";
@@ -16,6 +17,7 @@ import {
   releasePreparedPhoto,
   type PreparedPhoto,
 } from "../../lib/image";
+import { useDesktop } from "../../lib/responsive";
 import { refreshSession, useSession } from "../../store/session";
 import { colors, space, typography } from "../../theme/tokens";
 
@@ -77,6 +79,7 @@ async function prepareFiles(files: File[]): Promise<PreparedPhoto[]> {
 export default function PublicarScreen() {
   const router = useRouter();
   const { me, status } = useSession();
+  const desktopView = useDesktop();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -222,30 +225,38 @@ export default function PublicarScreen() {
   }, [description, photos, resetForm, router, title]);
 
   if (!me) {
+    const anonymousBody =
+      status === "loading" ? (
+        <Spinner label="Comprobando tu sesión…" padded />
+      ) : (
+        <LoginCard title="Entra con VerificASO para publicar" />
+      );
+
+    if (desktopView) {
+      return (
+        <DesktopPage maxWidth={720}>
+          <DesktopHeading
+            subtitle="Publicar material es solo para personas con sesión de VerificASO."
+            title="Publicar"
+          />
+          <View>{anonymousBody}</View>
+        </DesktopPage>
+      );
+    }
+
     return (
       <Screen>
         <PageTitle
           subtitle="Publicar material es solo para personas con sesión de VerificASO."
           title="Publicar"
         />
-        <View style={styles.body}>
-          {status === "loading" ? (
-            <Spinner label="Comprobando tu sesión…" padded />
-          ) : (
-            <LoginCard title="Entra con VerificASO para publicar" />
-          )}
-        </View>
+        <View style={styles.body}>{anonymousBody}</View>
       </Screen>
     );
   }
 
-  return (
-    <Screen>
-      <PageTitle
-        subtitle="Cuenta qué material regalas. Las fotos se reducen antes de subirlas."
-        title="Publicar"
-      />
-
+  const form = (
+    <>
       <View style={styles.body}>
         <Card title="Material">
           <Field
@@ -363,6 +374,28 @@ export default function PublicarScreen() {
           }}
         />
       </View>
+    </>
+  );
+
+  if (desktopView) {
+    return (
+      <DesktopPage maxWidth={720}>
+        <DesktopHeading
+          subtitle="Cuenta qué material regalas. Las fotos se reducen antes de subirlas."
+          title="Publicar material"
+        />
+        {form}
+      </DesktopPage>
+    );
+  }
+
+  return (
+    <Screen>
+      <PageTitle
+        subtitle="Cuenta qué material regalas. Las fotos se reducen antes de subirlas."
+        title="Publicar"
+      />
+      {form}
     </Screen>
   );
 }

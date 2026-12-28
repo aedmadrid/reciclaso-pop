@@ -13,7 +13,10 @@ VerificASO. Se usa en el navegador y dentro del webview de ASO.app (`?app=1`).
   `users`, `items`, `item_photos` y `karma_events`.
 
 El producto está detallado en `SPEC.md` y las convenciones del repo en
-`AGENTS.md`.
+`AGENTS.md`. En escritorio (≥ 960 px, fuera de `?app=1`) la web usa un layout
+tipo Wallapop (cabecera con buscador, filtros, rejilla de tarjetas y ficha en
+dos columnas) y, con sesión, la ficha ofrece **Contactar** para abrir el chat
+1-1 de ASO.app (`asoapp://chat/user/<@usuario>`).
 
 ## Desarrollo local
 

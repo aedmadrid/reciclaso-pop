@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { StyleSheet, type ColorValue } from "react-native";
 import type { ComponentProps } from "react";
+import { useDesktop } from "../../lib/responsive";
 import { colors, fonts } from "../../theme/tokens";
 
 type IconName = ComponentProps<typeof MaterialIcons>["name"];
@@ -13,13 +14,15 @@ function tabIcon(name: IconName) {
 }
 
 export default function TabsLayout() {
+  const desktop = useDesktop();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.negro,
         tabBarInactiveTintColor: colors.gris4,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: desktop ? styles.tabBarHidden : styles.tabBar,
         tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: styles.tabItem,
         tabBarHideOnKeyboard: true,
@@ -55,6 +58,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanco,
     borderTopColor: colors.gris2,
     borderTopWidth: 1,
+  },
+  tabBarHidden: {
+    display: "none",
   },
   tabLabel: {
     fontFamily: fonts.main,

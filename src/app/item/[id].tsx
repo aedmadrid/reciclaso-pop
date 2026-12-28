@@ -6,6 +6,9 @@ import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { ContactButton } from "../../components/ContactButton";
+import { DesktopPage } from "../../components/DesktopPage";
+import { DesktopPhotoGallery } from "../../components/DesktopPhotoGallery";
 import { EmptyState } from "../../components/EmptyState";
 import { GiftSheet } from "../../components/GiftSheet";
 import { PageTitle } from "../../components/PageTitle";
@@ -19,9 +22,12 @@ import {
   messageForError,
 } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
+import { useDesktop } from "../../lib/responsive";
+import { relativeTime } from "../../lib/time";
 import type { GiftResult, Item } from "../../lib/types";
-import { refreshSession, useSession } from "../../store/session";
-import { colors, space, typography } from "../../theme/tokens";
+import { refreshSession, startLogin, useSession } from "../../store/session";
+import { colors, fonts, space, typography } from "../../theme/tokens";
+import { desktop } from "../../theme/desktop";
 
 function firstParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
@@ -32,6 +38,7 @@ export default function ItemScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = firstParam(params.id);
   const { me } = useSession();
+  const desktopView = useDesktop();
 
   const [item, setItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
@@ -105,6 +112,241 @@ export default function ItemScreen() {
     author?.username !== null && author?.username !== undefined
       ? `@${author.username}`
       : author?.display_name ?? null;
+  const authorUsername = author?.username ?? null;
+  const canContact = Boolean(
+    me &&
+      !isMine &&
+      authorUsername &&
+      item &&
+      item.status === "disponible",
+  );
+
+  const giftSheet = (
+    <GiftSheet
+      item={giftOpen ? item : null}
+      onClose={() => setGiftOpen(false)}
+      onGifted={(result) => {
+        void gifted(result);
+      }}
+      visible={giftOpen}
+    />
+  );
+
+  if (desktopView) {
+    return (
+      <DesktopPage maxWidth={1100}>
+        <View style={d.breadcrumb}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.navigate("/")}
+          >
+            <Text style={d.crumbLink}>Inicio</Text>
+          </Pressable>
+          <Text style={d.crumbSep}>/</Text>
+          <Text style={d.crumb}>Materiales</Text>
+          <Text style={d.crumbSep}>/</Text>
+          <Text numberOfLines={1} style={d.crumbCurrent}>
+            {item?.title ?? "Material"}
+          </Text>
+        </View>
+
+        {loading ? <Spinner label="Cargando material…" padded /> : null}
+
+        {!loading && error && !item ? (
+          <EmptyState
+            action={<Button label="Reintentar" onPress={() => void load()} />}
+            description={error}
+            title="No se pudo cargar el material"
+          />
+        ) : null}
+
+        {item ? (
+          <View style={d.columns}>
+            <View style={d.left}>
+              <DesktopPhotoGallery photos={item.photos} title={item.title} />
+
+              <View style={d.chipsRow}>
+                <View style={d.chip}>
+                  <Text style={d.chipText}>Materiales</Text>
+                </View>
+                <View style={d.chip}>
+                  <Text style={d.chipText}>
+                    {item.status === "regalado" ? "Regalado" : "Gratis"}
+                  </Text>
+                </View>
+                <View style={d.chip}>
+                  <Text style={d.chipText}>
+                    {item.photos.length} foto
+                    {item.photos.length === 1 ? "" : "s"}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={d.descriptionBlock}>
+                <Text style={d.sectionTitle}>Descripción</Text>
+                <Text style={d.description}>{item.description}</Text>
+                <Text style={d.published}>
+                  Publicado {relativeTime(item.created_at)}
+                </Text>
+              </View>
+            </View>
+
+            <View style={d.right}>
+              <View style={d.card}>
+                <Text style={d.statusLine}>
+                  {item.status === "regalado" ? "Regalado" : "Disponible"}
+                </Text>
+                <Text style={d.title}>{item.title}</Text>
+                <Text style={d.price}>
+                  {item.status === "regalado" ? "Ya regalado" : "Gratis"}
+                </Text>
+
+                {error ? (
+                  <Text accessibilityLiveRegion="polite" style={d.error}>
+                    {error}
+                  </Text>
+                ) : null}
+
+                {isMine && item.status === "disponible" ? (
+                  <View style={d.actions}>
+                    <Button
+                      disabled={busy}
+                      icon={
+                        <MaterialIcons
+                          color={colors.negro}
+                          name="card-giftcard"
+                          size={22}
+                        />
+                      }
+                      label="Regalar"
+                      onPress={() => setGiftOpen(true)}
+                    />
+                    <Button
+                      disabled={busy}
+                      icon={
+                        <MaterialIcons
+                          color={colors.gris5}
+                          name="delete-outline"
+                          size={22}
+                        />
+                      }
+                      label="Borrar"
+                      loading={busy}
+                      onPress={() => {
+                        void remove();
+                      }}
+                      textStyle={d.danger}
+                      variant="ghost"
+                    />
+                  </View>
+                ) : null}
+
+                {canContact && authorUsername ? (
+                  <ContactButton username={authorUsername} />
+                ) : null}
+
+                {!me ? (
+                  <Button
+                    icon={
+                      <MaterialIcons
+                        color={colors.negro}
+                        name="login"
+                        size={20}
+                      />
+                    }
+                    label="Entrar con VerificASO"
+                    onPress={() => startLogin()}
+                  />
+                ) : null}
+
+                {me &&
+                !isMine &&
+                item.status === "disponible" &&
+                !authorUsername ? (
+                  <Text style={d.muted}>
+                    Este perfil no tiene @usuario para abrir el chat.
+                  </Text>
+                ) : null}
+
+                {item.status === "regalado" ? (
+                  <Text style={d.muted}>
+                    Este material ya se ha regalado.
+                  </Text>
+                ) : null}
+              </View>
+
+              <View style={d.authorCard}>
+                {authorName ? (
+                  <>
+                    <Avatar
+                      label={authorName}
+                      round
+                      size={44}
+                      uri={author?.avatar_url ?? undefined}
+                    />
+                    <View style={d.authorText}>
+                      <Text style={d.authorName}>{authorName}</Text>
+                      {author?.display_name && author.username ? (
+                        <Text style={d.authorMeta}>
+                          {author.display_name}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {canContact && authorUsername ? (
+                      <ContactButton
+                        compact
+                        label="Chat"
+                        tone="outline"
+                        username={authorUsername}
+                      />
+                    ) : null}
+                  </>
+                ) : (
+                  <View style={d.anonymousBlock}>
+                    <Text style={d.anonymous}>
+                      Entra con VerificASO para ver quién regala este
+                      material.
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              <View style={d.infoCard}>
+                <View style={d.infoRow}>
+                  <MaterialIcons
+                    color={colors.negro}
+                    name="volunteer-activism"
+                    size={22}
+                  />
+                  <View style={d.infoText}>
+                    <Text style={d.infoTitle}>Karma al regalar</Text>
+                    <Text style={d.infoDesc}>
+                      Quien regala suma +1 karma.
+                    </Text>
+                  </View>
+                </View>
+                <View style={d.infoRow}>
+                  <MaterialIcons
+                    color={colors.negro}
+                    name="favorite-border"
+                    size={22}
+                  />
+                  <View style={d.infoText}>
+                    <Text style={d.infoTitle}>Karma al recibir</Text>
+                    <Text style={d.infoDesc}>
+                      Quien lo recibe resta 1 karma. Empiezas con 5.
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        {giftSheet}
+      </DesktopPage>
+    );
+  }
 
   return (
     <Screen>
@@ -175,6 +417,10 @@ export default function ItemScreen() {
               </Card>
             )}
 
+            {canContact && authorUsername ? (
+              <ContactButton username={authorUsername} />
+            ) : null}
+
             {error ? (
               <Text accessibilityLiveRegion="polite" style={styles.error}>
                 {error}
@@ -220,14 +466,7 @@ export default function ItemScreen() {
         ) : null}
       </View>
 
-      <GiftSheet
-        item={giftOpen ? item : null}
-        onClose={() => setGiftOpen(false)}
-        onGifted={(result) => {
-          void gifted(result);
-        }}
-        visible={giftOpen}
-      />
+      {giftSheet}
     </Screen>
   );
 }
@@ -276,5 +515,195 @@ const styles = StyleSheet.create({
   error: {
     ...typography.caption,
     color: colors.rojo,
+  },
+});
+
+const d = StyleSheet.create({
+  breadcrumb: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  crumbLink: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.negro,
+    textDecorationLine: "underline",
+  },
+  crumb: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.gris4,
+  },
+  crumbSep: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.gris3,
+  },
+  crumbCurrent: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.gris4,
+    flexShrink: 1,
+  },
+  columns: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 24,
+  },
+  left: {
+    flex: 1.55,
+    gap: 16,
+    minWidth: 0,
+  },
+  right: {
+    width: 340,
+    gap: 14,
+  },
+  chipsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  chip: {
+    backgroundColor: colors.gris1,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  chipText: {
+    fontFamily: fonts.main,
+    fontSize: 14,
+    color: colors.negro,
+  },
+  descriptionBlock: {
+    gap: 8,
+    paddingTop: 4,
+  },
+  sectionTitle: {
+    fontFamily: fonts.main,
+    fontWeight: "700",
+    fontSize: 18,
+    color: colors.negro,
+  },
+  description: {
+    fontFamily: fonts.main,
+    fontSize: 15,
+    lineHeight: 23,
+    color: colors.gris5,
+  },
+  published: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.gris4,
+  },
+  card: {
+    backgroundColor: colors.blanco,
+    borderWidth: 1,
+    borderColor: desktop.border,
+    borderRadius: 12,
+    padding: 20,
+    gap: 12,
+  },
+  statusLine: {
+    fontFamily: fonts.main,
+    fontSize: 14,
+    color: colors.gris4,
+  },
+  title: {
+    fontFamily: fonts.main,
+    fontWeight: "700",
+    fontSize: 22,
+    lineHeight: 28,
+    color: colors.negro,
+  },
+  price: {
+    fontFamily: fonts.main,
+    fontWeight: "700",
+    fontSize: 30,
+    lineHeight: 36,
+    color: colors.negro,
+  },
+  actions: {
+    gap: 8,
+  },
+  danger: {
+    color: colors.rojo,
+  },
+  muted: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.gris4,
+  },
+  error: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.rojo,
+  },
+  authorCard: {
+    backgroundColor: colors.blanco,
+    borderWidth: 1,
+    borderColor: desktop.border,
+    borderRadius: 12,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  authorText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  authorName: {
+    fontFamily: fonts.main,
+    fontWeight: "700",
+    fontSize: 15,
+    color: colors.negro,
+  },
+  authorMeta: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    color: colors.gris4,
+  },
+  anonymousBlock: {
+    flex: 1,
+  },
+  anonymous: {
+    fontFamily: fonts.main,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.gris5,
+  },
+  infoCard: {
+    backgroundColor: colors.blanco,
+    borderWidth: 1,
+    borderColor: desktop.border,
+    borderRadius: 12,
+    padding: 16,
+    gap: 14,
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  infoText: {
+    flex: 1,
+    gap: 2,
+  },
+  infoTitle: {
+    fontFamily: fonts.main,
+    fontWeight: "700",
+    fontSize: 14,
+    color: colors.negro,
+  },
+  infoDesc: {
+    fontFamily: fonts.main,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.gris4,
   },
 });

@@ -100,6 +100,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingTop: space.sm,
     maxHeight: "88%",
+    width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
   },
   handle: {
     alignSelf: "center",

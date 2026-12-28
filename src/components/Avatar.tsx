@@ -5,16 +5,22 @@ export interface AvatarProps {
   uri?: string | null;
   label: string;
   size?: number;
+  /** Círculo (layout de escritorio, estilo Wallapop) en vez de cuadrado. */
+  round?: boolean;
 }
 
 /** Avatar cuadrado (esquinas rectas) o inicial si no hay foto. */
-export function Avatar({ uri, label, size = 32 }: AvatarProps) {
+export function Avatar({ uri, label, size = 32, round }: AvatarProps) {
   const initial = label.replace(/^@/, "").trim().charAt(0).toUpperCase() || "?";
 
   return (
     <View
       accessibilityLabel={label}
-      style={[styles.wrap, { width: size, height: size }]}
+      style={[
+        styles.wrap,
+        round && styles.round,
+        { width: size, height: size },
+      ]}
     >
       {uri ? (
         <Image
@@ -37,6 +43,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+  },
+  round: {
+    borderRadius: 999,
   },
   initial: {
     fontFamily: fonts.title,

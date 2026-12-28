@@ -1,92 +1,47 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FlatList,
   RefreshControl,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Button } from "../../components/Button";
+import { DesktopHeader } from "../../components/DesktopHeader";
+import { DesktopItemCard } from "../../components/DesktopItemCard";
 import { EmptyState } from "../../components/EmptyState";
 import { ItemCard } from "../../components/ItemCard";
 import { LoginCard } from "../../components/LoginCard";
 import { PageTitle } from "../../components/PageTitle";
 import { Screen } from "../../components/Screen";
 import { Spinner } from "../../components/Spinner";
-import { getFeed, messageForError } from "../../lib/api";
-import type { Item } from "../../lib/types";
-import { useSession } from "../../store/session";
+import { feedUi, applyFeedFilters, useFeedUi } from "../../lib/feedState";
+import { useDesktop } from "../../lib/responsive";
+import { useFeedData } from "../../lib/useFeedData";
 import { colors, space, typography } from "../../theme/tokens";
-
-const PAGE_LIMIT = 20;
+import { desktop } from "../../theme/desktop";
 
 export default function FeedScreen() {
+  const desktopView = useDesktop();
+  if (desktopView) return <DesktopFeed />;
+  return <MobileFeed />;
+}
+
+function MobileFeed() {
   const router = useRouter();
-  const { me } = useSession();
+  const {
+    me,
+    items,
+    initialLoading,
+    refreshing,
+    loadingMore,
+    error,
+    load,
+    loadMore,
+    refresh,
+  } = useFeedData();
   const viewerName = me?.username ? `@${me.username}` : null;
-
-  const [items, setItems] = useState<Item[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const generation = useRef(0);
-
-  const load = useCallback(async (mode: "initial" | "refresh") => {
-    const id = ++generation.current;
-    if (mode === "initial") setInitialLoading(true);
-    else setRefreshing(true);
-    setError(null);
-
-    try {
-      const page = await getFeed(null, PAGE_LIMIT);
-      if (id !== generation.current) return;
-      setItems(page.items);
-      setNextCursor(page.nextCursor);
-    } catch (loadError) {
-      if (id === generation.current) setError(messageForError(loadError));
-    } finally {
-      if (id === generation.current) {
-        setInitialLoading(false);
-        setRefreshing(false);
-      }
-    }
-  }, []);
-
-  // La respuesta del feed cambia con la sesión (aparece o no el autor).
-  useEffect(() => {
-    void load("initial");
-  }, [load, me?.sub]);
-
-  const loadMore = useCallback(async () => {
-    if (initialLoading || refreshing || loadingMore || !nextCursor) return;
-
-    const id = generation.current;
-    setLoadingMore(true);
-    try {
-      const page = await getFeed(nextCursor, PAGE_LIMIT);
-      if (id !== generation.current) return;
-      setItems((previous) => {
-        const seen = new Set(previous.map((item) => item.id));
-        return [
-          ...previous,
-          ...page.items.filter((item) => !seen.has(item.id)),
-        ];
-      });
-      setNextCursor(page.nextCursor);
-    } catch (loadError) {
-      if (id === generation.current) setError(messageForError(loadError));
-    } finally {
-      if (id === generation.current) setLoadingMore(false);
-    }
-  }, [initialLoading, loadingMore, nextCursor, refreshing]);
-
-  const refresh = useCallback(() => {
-    void load("refresh");
-  }, [load]);
 
   const header = (
     <View style={styles.header}>
@@ -177,6 +132,104 @@ export default function FeedScreen() {
   );
 }
 
+function DesktopFeed() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const {
+    me,
+    items,
+    initialLoading,
+    loadingMore,
+    error,
+    load,
+    loadMore,
+  } = useFeedData();
+  const ui = useFeedUi();
+  const filtered = applyFeedFilters(items, ui);
+
+  const gap = 20;
+  const available = Math.max(320, Math.min(width, desktop.maxWidth) - desktop.pagePadding * 2);
+  const columns = available >= 1100 ? 5 : available >= 850 ? 4 : available >= 600 ? 3 : 2;
+  const cardWidth = Math.floor((available - gap * (columns - 1)) / columns);
+
+  const hasFilter = ui.query.trim() !== "" || ui.status !== "todos";
+  const empty = initialLoading ? (
+    <Spinner label="Cargando materiales…" padded />
+  ) : error ? (
+    <EmptyState
+      action={<Button label="Reintentar" onPress={() => void load("initial")} />}
+      description={error}
+      title="No se pudo cargar el feed"
+    />
+  ) : hasFilter ? (
+    <EmptyState
+      action={
+        <Button label="Limpiar filtros" onPress={() => feedUi.reset()} />
+      }
+      description="Prueba con otra búsqueda o quita los filtros."
+      title="No hay materiales que coincidan"
+    />
+  ) : (
+    <EmptyState
+      action={
+        me ? (
+          <Button
+            label="Publicar algo"
+            onPress={() => router.navigate("/publicar")}
+          />
+        ) : undefined
+      }
+      description="Cuando alguien regale material aparecerá aquí."
+      title="Todavía no hay materiales"
+    />
+  );
+
+  return (
+    <View style={desktopStyles.root}>
+      <DesktopHeader />
+      <FlatList
+        columnWrapperStyle={
+          columns > 1 ? { gap, marginBottom: 24 } : undefined
+        }
+        contentContainerStyle={desktopStyles.list}
+        data={filtered}
+        key={`feed-${columns}`}
+        keyExtractor={(item) => item.id}
+        ListEmptyComponent={<View style={desktopStyles.emptyWrap}>{empty}</View>}
+        ListFooterComponent={
+          loadingMore ? <Spinner label="Cargando más…" padded /> : null
+        }
+        ListHeaderComponent={
+          hasFilter ? (
+            <Text style={desktopStyles.results}>
+              {filtered.length} resultado{filtered.length === 1 ? "" : "s"}
+              {ui.query.trim() ? ` para «${ui.query.trim()}»` : ""}
+            </Text>
+          ) : null
+        }
+        numColumns={columns}
+        onEndReached={() => {
+          void loadMore();
+        }}
+        onEndReachedThreshold={0.4}
+        renderItem={({ item }) => (
+          <DesktopItemCard
+            item={item}
+            onPress={() =>
+              router.push({
+                pathname: "/item/[id]",
+                params: { id: item.id },
+              })
+            }
+            style={{ width: cardWidth }}
+          />
+        )}
+        showsVerticalScrollIndicator={false}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   list: {
     paddingBottom: space.xl,
@@ -199,5 +252,29 @@ const styles = StyleSheet.create({
   },
   guest: {
     paddingHorizontal: space.md,
+  },
+});
+
+const desktopStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.blanco,
+  },
+  list: {
+    width: "100%",
+    maxWidth: desktop.maxWidth,
+    alignSelf: "center",
+    paddingHorizontal: desktop.pagePadding,
+    paddingTop: 24,
+    paddingBottom: 56,
+    flexGrow: 1,
+  },
+  results: {
+    ...typography.caption,
+    color: colors.gris4,
+    paddingBottom: 12,
+  },
+  emptyWrap: {
+    paddingVertical: 48,
   },
 });

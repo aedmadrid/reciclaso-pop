@@ -1,15 +1,23 @@
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { ApiError, deleteItem, messageForError } from "../../lib/api";
 import { isAppMode } from "../../lib/appMode";
 import { confirmAction } from "../../lib/confirm";
+import { useDesktop } from "../../lib/responsive";
 import type { GiftResult, Item } from "../../lib/types";
 import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { DesktopHeading, DesktopPage } from "../../components/DesktopPage";
+import { DesktopItemCard } from "../../components/DesktopItemCard";
 import { EmptyState } from "../../components/EmptyState";
 import { GiftSheet } from "../../components/GiftSheet";
 import { ItemCard } from "../../components/ItemCard";
@@ -21,11 +29,14 @@ import { Spinner } from "../../components/Spinner";
 import { logout as clearSession, refreshSession, useSession } from "../../store/session";
 import { useTitleStyle } from "../../theme/title";
 import { colors, space, typography } from "../../theme/tokens";
+import { desktop } from "../../theme/desktop";
 
 export default function PerfilScreen() {
   const router = useRouter();
   const { me, status } = useSession();
   const sectionTitle = useTitleStyle("h2");
+  const desktopView = useDesktop();
+  const { width } = useWindowDimensions();
 
   const [giftItem, setGiftItem] = useState<Item | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -78,24 +89,197 @@ export default function PerfilScreen() {
   }, [router]);
 
   if (!me) {
+    const anonymousBody =
+      status === "loading" ? (
+        <Spinner label="Cargando tu perfil…" padded />
+      ) : (
+        <LoginCard />
+      );
+
+    if (desktopView) {
+      return (
+        <DesktopPage maxWidth={720}>
+          <DesktopHeading
+            subtitle="Tu perfil y tus materiales regalados."
+            title="Perfil"
+          />
+          <View>{anonymousBody}</View>
+        </DesktopPage>
+      );
+    }
+
     return (
       <Screen>
         <PageTitle
           subtitle="Tu perfil y tus materiales regalados."
           title="Perfil"
         />
-        <View style={styles.body}>
-          {status === "loading" ? (
-            <Spinner label="Cargando tu perfil…" padded />
-          ) : (
-            <LoginCard />
-          )}
-        </View>
+        <View style={styles.body}>{anonymousBody}</View>
       </Screen>
     );
   }
 
   const name = me.username ? `@${me.username}` : me.display_name ?? "Tu cuenta";
+
+  const giftSheet = (
+    <GiftSheet
+      item={giftItem}
+      onClose={() => setGiftItem(null)}
+      onGifted={(result) => {
+        void gifted(result);
+      }}
+      visible={giftItem !== null}
+    />
+  );
+
+  const itemFooter = (item: Item) =>
+    item.status === "disponible" ? (
+      <View style={styles.itemActions}>
+        <Button
+          icon={
+            <MaterialIcons
+              color={colors.negro}
+              name="card-giftcard"
+              size={18}
+            />
+          }
+          label="Regalar"
+          onPress={() => setGiftItem(item)}
+          style={styles.cardAction}
+        />
+        <Button
+          label="Borrar"
+          loading={busyId === item.id}
+          onPress={() => {
+            void remove(item);
+          }}
+          style={styles.cardAction}
+          textStyle={styles.danger}
+          variant="ghost"
+        />
+      </View>
+    ) : item.status === "regalado" ? (
+      <Text style={styles.gifted}>Este material ya se ha regalado.</Text>
+    ) : null;
+
+  if (desktopView) {
+    const available = Math.max(
+      260,
+      Math.min(width, desktop.maxWidth) -
+        desktop.pagePadding * 2 -
+        300 -
+        24,
+    );
+    const gap = 20;
+    const columns = available >= 780 ? 3 : available >= 500 ? 2 : 1;
+    const cardWidth = Math.floor((available - gap * (columns - 1)) / columns);
+
+    return (
+      <DesktopPage>
+        <DesktopHeading
+          subtitle="Tu karma y los materiales que has publicado."
+          title="Mi perfil"
+        />
+        <View style={styles.dColumns}>
+          <View style={styles.dSidebar}>
+            <Card>
+              <View style={styles.identity}>
+                <Avatar
+                  label={name}
+                  round
+                  size={64}
+                  uri={me.avatar_url ?? undefined}
+                />
+                <View style={styles.identityText}>
+                  <Text style={styles.name}>{name}</Text>
+                  {me.display_name && me.username ? (
+                    <Text style={styles.displayName}>{me.display_name}</Text>
+                  ) : null}
+                  {!me.username ? (
+                    <Badge label="Sin @usuario" tone="neutro" />
+                  ) : null}
+                </View>
+              </View>
+            </Card>
+
+            <KarmaBlock karma={me.karma} />
+
+            {me.username ? (
+              <Button
+                label="Ver mi perfil público"
+                onPress={() =>
+                  router.push({
+                    pathname: "/persona/[username]",
+                    params: { username: me.username as string },
+                  })
+                }
+                variant="secondary"
+              />
+            ) : null}
+
+            {!isAppMode() ? (
+              <Button
+                icon={
+                  <MaterialIcons color={colors.gris5} name="logout" size={22} />
+                }
+                label="Cerrar sesión"
+                loading={loggingOut}
+                onPress={() => {
+                  void logout();
+                }}
+                variant="ghost"
+              />
+            ) : null}
+          </View>
+
+          <View style={styles.dMain}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.dSectionTitle}>Mis materiales</Text>
+              <Badge label={`${me.items.length}`} tone="neutro" />
+            </View>
+
+            {error ? (
+              <Text accessibilityLiveRegion="polite" style={styles.error}>
+                {error}
+              </Text>
+            ) : null}
+
+            {me.items.length === 0 ? (
+              <EmptyState
+                action={
+                  <Button
+                    label="Publicar algo"
+                    onPress={() => router.navigate("/publicar")}
+                  />
+                }
+                description="Lo que publiques aparecerá aquí con las opciones de regalar o borrar."
+                title="Todavía no has publicado nada"
+              />
+            ) : (
+              <View style={styles.dGrid}>
+                {me.items.map((item) => (
+                  <DesktopItemCard
+                    key={item.id}
+                    footer={itemFooter(item)}
+                    item={item}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/item/[id]",
+                        params: { id: item.id },
+                      })
+                    }
+                    showAuthor={false}
+                    style={{ width: cardWidth }}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        </View>
+        {giftSheet}
+      </DesktopPage>
+    );
+  }
 
   return (
     <Screen>
@@ -228,14 +412,7 @@ export default function PerfilScreen() {
         ) : null}
       </View>
 
-      <GiftSheet
-        item={giftItem}
-        onClose={() => setGiftItem(null)}
-        onGifted={(result) => {
-          void gifted(result);
-        }}
-        visible={giftItem !== null}
-      />
+      {giftSheet}
     </Screen>
   );
 }
@@ -292,5 +469,37 @@ const styles = StyleSheet.create({
   error: {
     ...typography.caption,
     color: colors.rojo,
+  },
+  dColumns: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 24,
+  },
+  dSidebar: {
+    width: 300,
+    gap: 14,
+  },
+  dMain: {
+    flex: 1,
+    minWidth: 0,
+    gap: 16,
+  },
+  dSectionTitle: {
+    fontFamily: typography.bodyStrong.fontFamily,
+    fontWeight: "700",
+    fontSize: 20,
+    lineHeight: 26,
+    color: colors.negro,
+  },
+  dGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 20,
+  },
+  cardAction: {
+    flex: 1,
+    minHeight: 40,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
   },
 });
