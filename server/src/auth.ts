@@ -5,7 +5,7 @@ import type { DbPool } from "./db.js";
 import { errors } from "./errors.js";
 import type { UserRow } from "./models.js";
 import { normalizeUsername } from "./validation.js";
-import { fetchIsAdmin } from "./verificaso.js";
+import { fetchIdentityFromToken, fetchIsAdmin } from "./verificaso.js";
 
 export interface VerificasoIdentity {
   sub: string;
@@ -142,9 +142,9 @@ export async function ensureUser(
     `insert into users (sub, username, display_name, avatar_url)
      values ($1, $2, $3, $4)
      on conflict (sub) do update set
-       username     = excluded.username,
-       display_name = excluded.display_name,
-       avatar_url   = excluded.avatar_url,
+       username     = coalesce(excluded.username, users.username),
+       display_name = coalesce(excluded.display_name, users.display_name),
+       avatar_url   = coalesce(excluded.avatar_url, users.avatar_url),
        updated_at   = now()
      returning *`,
     [
@@ -178,6 +178,20 @@ export async function resolveIdentity(
   // El userinfo actual no incluye `is_admin` con estos scopes; se consulta la
   // RPC de VerificASO con el hash del token. Si falla, la identidad sigue
   // valiendo pero sin permisos de administración.
+  // El token de ASO.app puede no traer scope `profile.username`: se completa
+  // la identidad desde VerificASO con el hash del token.
+  if ((!identity.username || !identity.display_name) && config.verificasoAnonKey) {
+    try {
+      const full = await fetchIdentityFromToken(config, sha256Hex(token));
+      if (full) {
+        if (!identity.username) identity.username = full.username;
+        if (!identity.display_name) identity.display_name = full.display_name;
+      }
+    } catch (error) {
+      request.log.warn({ err: error }, "No se pudo completar la identidad");
+    }
+  }
+
   if (!identity.is_admin && config.verificasoAnonKey) {
     try {
       identity.is_admin = await fetchIsAdmin(config, sha256Hex(token));

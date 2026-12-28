@@ -257,6 +257,28 @@ as $f$
      and t.expires_at > now();
 $f$;
 
+-- ── Identidad completa a partir del hash del token (aunque el token de ASO.app
+--    no traiga scope profile.username) ───────────────────────────────────────
+create or replace function public.app_reciclaso_identity(p_token_hash text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path to 'public'
+as $f$
+  select jsonb_build_object(
+    'sub', p.id,
+    'username', p.username,
+    'display_name', nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellido, '')), '')
+  )
+  from public.oauth_tokens t
+  join public.profiles p on p.id = t.user_id
+  where t.token_hash = p_token_hash
+    and t.revoked_at is null
+    and t.expires_at > now()
+  limit 1;
+$f$;
+
 -- ── Permisos ─────────────────────────────────────────────────────────────────
 revoke all on function public.app_reciclaso_karma_get(text) from public;
 revoke all on function public.app_reciclaso_karma_public(text) from public;
@@ -268,3 +290,5 @@ revoke all on function public.app_reciclaso_karma_top(int) from public;
 grant execute on function public.app_reciclaso_karma_top(int) to anon, authenticated;
 revoke all on function public.app_reciclaso_is_admin(text) from public;
 grant execute on function public.app_reciclaso_is_admin(text) to anon, authenticated;
+revoke all on function public.app_reciclaso_identity(text) from public;
+grant execute on function public.app_reciclaso_identity(text) to anon, authenticated;

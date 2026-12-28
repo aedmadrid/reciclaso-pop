@@ -64,6 +64,29 @@ async function callRpc<T>(
   }
 }
 
+/** Identidad (username y nombre completo) desde el hash del token. */
+export async function fetchIdentityFromToken(
+  config: AppConfig,
+  tokenHash: string,
+): Promise<{
+  sub: string;
+  username: string | null;
+  display_name: string | null;
+} | null> {
+  const data = await callRpc<{
+    sub?: unknown;
+    username?: unknown;
+    display_name?: unknown;
+  } | null>(config, "app_reciclaso_identity", { p_token_hash: tokenHash });
+  if (!data || typeof data.sub !== "string") return null;
+  return {
+    sub: data.sub,
+    username: typeof data.username === "string" ? data.username : null,
+    display_name:
+      typeof data.display_name === "string" ? data.display_name : null,
+  };
+}
+
 /** ¿El token pertenece a un admin de VerificASO? */
 export async function fetchIsAdmin(
   config: AppConfig,
