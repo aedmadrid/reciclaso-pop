@@ -195,6 +195,15 @@ export function retireItem(id: string): Promise<{ ok: true }> {
   });
 }
 
+/** POST /api/admin/items/:id/dismiss-reports (solo admins) */
+export function dismissReports(
+  id: string,
+): Promise<{ ok: true; removed: number }> {
+  return request(`/admin/items/${encodeURIComponent(id)}/dismiss-reports`, {
+    method: "POST",
+  });
+}
+
 /** GET /api/karma/top */
 export function getKarmaTop(
   limit = 20,

@@ -19,6 +19,7 @@ import { Spinner } from "../../components/Spinner";
 import {
   ApiError,
   deleteItem,
+  dismissReports,
   getItem,
   messageForError,
   reportItem,
@@ -52,6 +53,7 @@ export default function ItemScreen() {
   const [reportBusy, setReportBusy] = useState(false);
   const [reported, setReported] = useState(false);
   const [retireBusy, setRetireBusy] = useState(false);
+  const [dismissBusy, setDismissBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) {
@@ -170,6 +172,26 @@ export default function ItemScreen() {
     }
   }, [item, router]);
 
+  const dismissItemReports = useCallback(async () => {
+    if (!item) return;
+    const confirmed = await confirmAction(
+      "Quitar reportes",
+      `Se borrarán los ${item.reports_count ?? 0} reportes de «${item.title}».`,
+      "Quitar reportes",
+    );
+    if (!confirmed) return;
+    setDismissBusy(true);
+    setError(null);
+    try {
+      await dismissReports(item.id);
+      await load();
+    } catch (dismissError) {
+      setError(messageForError(dismissError));
+    } finally {
+      setDismissBusy(false);
+    }
+  }, [item, load]);
+
   const moderationActions = item ? (
     <>
       {me?.is_admin && (item.reports_count ?? 0) > 0 ? (
@@ -177,6 +199,24 @@ export default function ItemScreen() {
           <Text style={d.muted}>
             Reportes recibidos: {item.reports_count}
           </Text>
+          <Button
+            disabled={dismissBusy}
+            icon={
+              <MaterialIcons
+                color={colors.gris5}
+                name="flag"
+                size={20}
+              />
+            }
+            label="Quitar reportes"
+            loading={dismissBusy}
+            onPress={() => {
+              void dismissItemReports();
+            }}
+            style={d.pillButton}
+            textStyle={d.reportText}
+            variant="ghost"
+          />
           <Button
             disabled={retireBusy}
             icon={
