@@ -182,7 +182,7 @@ export default function PerfilScreen() {
         />
         <View style={styles.dColumns}>
           <View style={styles.dSidebar}>
-            <Card>
+            <Card style={styles.dCard}>
               <View style={styles.identity}>
                 <Avatar
                   label={name}
@@ -202,7 +202,7 @@ export default function PerfilScreen() {
               </View>
             </Card>
 
-            <KarmaBlock karma={me.karma} />
+            <KarmaBlock karma={me.karma} style={styles.dCard} />
 
             {me.username ? (
               <Button
@@ -213,6 +213,7 @@ export default function PerfilScreen() {
                     params: { username: me.username as string },
                   })
                 }
+                style={styles.dPill}
                 variant="secondary"
               />
             ) : null}
@@ -227,6 +228,7 @@ export default function PerfilScreen() {
                 onPress={() => {
                   void logout();
                 }}
+                style={styles.dPill}
                 variant="ghost"
               />
             ) : null}
@@ -301,7 +303,7 @@ export default function PerfilScreen() {
           </View>
         </Card>
 
-        <KarmaBlock karma={me.karma} />
+        <KarmaBlock karma={me.karma} style={styles.dCard} />
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, sectionTitle]}>
@@ -479,6 +481,12 @@ const styles = StyleSheet.create({
     width: 300,
     gap: 14,
   },
+  dCard: {
+    borderRadius: 12,
+  },
+  dPill: {
+    borderRadius: 999,
+  },
   dMain: {
     flex: 1,
     minWidth: 0,
@@ -501,5 +509,6 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingVertical: 8,
     paddingHorizontal: 10,
+    borderRadius: 999,
   },
 });

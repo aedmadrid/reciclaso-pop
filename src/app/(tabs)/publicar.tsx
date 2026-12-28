@@ -258,7 +258,7 @@ export default function PublicarScreen() {
   const form = (
     <>
       <View style={styles.body}>
-        <Card title="Material">
+        <Card style={desktopStyles.card} title="Material">
           <Field
             editable={!submitting}
             error={titleError}
@@ -288,7 +288,7 @@ export default function PublicarScreen() {
           <Text style={styles.counter}>{description.length}/600</Text>
         </Card>
 
-        <Card title="Fotos">
+        <Card style={desktopStyles.card} title="Fotos">
           <Text style={styles.note}>
             Hasta 3 fotos. Se recomprimen en tu dispositivo a WebP de 150 KB
             como máximo antes de subirlas.
@@ -342,7 +342,7 @@ export default function PublicarScreen() {
               onPress={() => {
                 void pick("camera");
               }}
-              style={styles.flex}
+              style={[styles.flex, desktopView && desktopStyles.pill]}
               variant="secondary"
             />
             <Button
@@ -351,7 +351,7 @@ export default function PublicarScreen() {
               onPress={() => {
                 void pick("library");
               }}
-              style={styles.flex}
+              style={[styles.flex, desktopView && desktopStyles.pill]}
               variant="ghost"
             />
           </View>
@@ -372,6 +372,7 @@ export default function PublicarScreen() {
           onPress={() => {
             void submit();
           }}
+          style={desktopView ? desktopStyles.pill : undefined}
         />
       </View>
     </>
@@ -399,6 +400,15 @@ export default function PublicarScreen() {
     </Screen>
   );
 }
+
+const desktopStyles = StyleSheet.create({
+  card: {
+    borderRadius: 12,
+  },
+  pill: {
+    borderRadius: 999,
+  },
+});
 
 const styles = StyleSheet.create({
   body: {

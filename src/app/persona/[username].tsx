@@ -89,7 +89,7 @@ export default function PersonaScreen() {
         {person ? (
           <View style={d.columns}>
             <View style={d.sidebar}>
-              <Card>
+              <Card style={d.card}>
                 <View style={d.identity}>
                   <Avatar
                     label={name}
@@ -106,7 +106,7 @@ export default function PersonaScreen() {
                   </View>
                 </View>
               </Card>
-              <KarmaBlock karma={person.karma} />
+              <KarmaBlock karma={person.karma} style={d.card} />
             </View>
 
             <View style={d.main}>
@@ -191,7 +191,7 @@ export default function PersonaScreen() {
               </View>
             </Card>
 
-            <KarmaBlock karma={person.karma} />
+            <KarmaBlock karma={person.karma} style={d.card} />
 
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Materiales publicados</Text>
@@ -239,7 +239,13 @@ function PressableBack({ onPress }: { onPress: () => void }) {
   );
 }
 
-const briefStyle = { alignSelf: "flex-start" as const, minHeight: 40, paddingVertical: 8 };
+const briefStyle = {
+  alignSelf: "flex-start" as const,
+  minHeight: 40,
+  paddingVertical: 8,
+  paddingHorizontal: 14,
+  borderRadius: 999,
+};
 
 const styles = StyleSheet.create({
   body: {
@@ -291,6 +297,9 @@ const d = StyleSheet.create({
   sidebar: {
     width: 300,
     gap: 14,
+  },
+  card: {
+    borderRadius: 12,
   },
   main: {
     flex: 1,

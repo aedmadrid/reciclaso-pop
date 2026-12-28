@@ -1,4 +1,10 @@
-import { StyleSheet, Text, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { karmaLines } from "../lib/karma";
 import type { Karma } from "../lib/types";
@@ -9,14 +15,15 @@ export interface KarmaBlockProps {
   karma: Karma;
   /** Título opcional encima de las tres líneas. */
   title?: string;
+  style?: StyleProp<ViewStyle>;
 }
 
 /** Bloque de karma con las tres líneas exactas del SPEC. */
-export function KarmaBlock({ karma, title = "Karma" }: KarmaBlockProps) {
+export function KarmaBlock({ karma, title = "Karma", style }: KarmaBlockProps) {
   const [granted, received, total] = karmaLines(karma);
 
   return (
-    <Card>
+    <Card style={style}>
       <View style={styles.header}>
         <MaterialIcons
           color={colors.negro}
