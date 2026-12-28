@@ -7,7 +7,7 @@ import { Card } from "./Card";
 import { Field } from "./Field";
 import { LoginCard } from "./LoginCard";
 import { Spinner } from "./Spinner";
-import { ApiError, createItem, messageForError, updateItem } from "../lib/api";
+import { ApiError, createItem, mediaUrl, messageForError, updateItem } from "../lib/api";
 import {
   preparePhoto,
   releasePreparedPhoto,
@@ -287,7 +287,13 @@ export function PublishForm({
       setDescriptionError(null);
     }
 
+    const newPhotos = photos.filter((p) => Boolean(p.file));
+    const photosChanged = editing && newPhotos.length > 0;
+
     if (!editing && (photos.length < 1 || photos.length > 4)) {
+      setPhotosError("Añade entre 1 y 4 fotos.");
+      valid = false;
+    } else if (editing && photosChanged && (newPhotos.length < 1 || newPhotos.length > 4)) {
       setPhotosError("Añade entre 1 y 4 fotos.");
       valid = false;
     } else {
@@ -304,6 +310,7 @@ export function PublishForm({
         const item = await updateItem(editItem.id, {
           title: cleanTitle,
           description: cleanDescription,
+          photos: photosChanged ? newPhotos.map((p) => p.file as File) : null,
         });
         itemId = item.id;
       } else {
@@ -387,11 +394,28 @@ export function PublishForm({
         <Text style={styles.counter}>{description.length}/600</Text>
       </Card>
 
-      {editing ? null : (
       <Card title="Fotos">
         <Text style={styles.note}>
-          Hasta 4 fotos.
+          {editing
+            ? "Si eliges fotos nuevas, reemplazarán a las actuales (1-4)."
+            : "Hasta 4 fotos."}
         </Text>
+
+        {editing && photos.length === 0 && editItem?.photos?.length ? (
+          <View style={styles.photoRow}>
+            {editItem.photos.map((photo, index) => (
+              <View key={photo.id} style={styles.photoSlot}>
+                <Image
+                  accessibilityIgnoresInvertColors
+                  accessibilityLabel={`Foto ${index + 1}`}
+                  resizeMode="cover"
+                  source={{ uri: mediaUrl(photo.id) }}
+                  style={styles.photo}
+                />
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {photos.length > 0 ? (
           <View style={styles.photoRow}>
@@ -462,7 +486,6 @@ export function PublishForm({
           />
         </View>
       </Card>
-      )}
 
       {error ? (
         <View style={styles.errorBox}>

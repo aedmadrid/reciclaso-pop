@@ -247,14 +247,26 @@ export async function deleteItem(id: string): Promise<Item> {
   return result.item;
 }
 
-/** POST /api/items/:id/update — editar título y descripción (solo el autor). */
+/** POST /api/items/:id/update — editar título/descr. y opcionalmente fotos. */
 export async function updateItem(
   id: string,
-  input: { title: string; description: string },
+  input: { title: string; description: string; photos?: File[] | null },
 ): Promise<Item> {
+  const hasPhotos = Boolean(input.photos && input.photos.length > 0);
+  if (hasPhotos) {
+    const form = new FormData();
+    form.append("title", input.title);
+    form.append("description", input.description);
+    for (const photo of input.photos!) form.append("photos", photo as unknown as Blob);
+    const result = await request<{ item: Item }>(
+      `/items/${encodeURIComponent(id)}/update`,
+      { method: "POST", body: form },
+    );
+    return result.item;
+  }
   const result = await request<{ item: Item }>(
     `/items/${encodeURIComponent(id)}/update`,
-    jsonInit("POST", input),
+    jsonInit("POST", { title: input.title, description: input.description }),
   );
   return result.item;
 }

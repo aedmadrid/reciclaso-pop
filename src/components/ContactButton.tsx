@@ -50,7 +50,7 @@ export function ContactButton({
 }: ContactButtonProps) {
   const appMode = useAppMode();
   const message = itemUrl
-    ? `Hola, estoy interesado en ${itemUrl}`
+    ? `Hola, me interesa esto: ${itemUrl}`
     : undefined;
   const uri = chatDeepLink(username, message);
   const primary = tone === "primary";
