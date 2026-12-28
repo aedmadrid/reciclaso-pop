@@ -220,6 +220,7 @@ export default function ItemScreen() {
                       }
                       label="Regalar"
                       onPress={() => setGiftOpen(true)}
+                      style={d.pillButton}
                     />
                     <Button
                       disabled={busy}
@@ -235,6 +236,7 @@ export default function ItemScreen() {
                       onPress={() => {
                         void remove();
                       }}
+                      style={d.pillButton}
                       textStyle={d.danger}
                       variant="ghost"
                     />
@@ -256,6 +258,7 @@ export default function ItemScreen() {
                     }
                     label="Entrar con VerificASO"
                     onPress={() => startLogin()}
+                    style={d.pillButton}
                   />
                 ) : null}
 
@@ -627,6 +630,9 @@ const d = StyleSheet.create({
   },
   actions: {
     gap: 8,
+  },
+  pillButton: {
+    borderRadius: 999,
   },
   danger: {
     color: colors.rojo,
