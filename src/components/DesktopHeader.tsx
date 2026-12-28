@@ -59,9 +59,6 @@ export function DesktopHeader({
             <MaterialIcons color={colors.negro} name="recycling" size={22} />
           </View>
           <Text style={styles.brandText}>ReciclASO</Text>
-          <View style={styles.brandPill}>
-            <Text style={styles.brandPillText}>POP</Text>
-          </View>
         </Pressable>
 
         <View style={[styles.search, focused && styles.searchFocused]}>

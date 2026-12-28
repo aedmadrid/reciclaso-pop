@@ -111,9 +111,6 @@ function MobileFeed() {
             <MaterialIcons color={colors.negro} name="recycling" size={18} />
           </View>
           <Text style={m.brandText}>ReciclASO</Text>
-          <View style={m.brandPill}>
-            <Text style={m.brandPillText}>POP</Text>
-          </View>
         </Pressable>
 
         <View style={m.actions}>
