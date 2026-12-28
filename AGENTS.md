@@ -262,13 +262,16 @@ webview de ASO.app.
   `extra.router.unstable_useServerRendering = true`. Produce `dist/client`,
   `dist/server` y `dist/assets`. El HTML se renderiza en cada petición; no hay
   página prerenderizada.
-- **Sesión estilo EditorDeHorarios**: OAuth **público** con PKCE S256
-  (`client_id=reciclaso`, sin `client_secret`). `src/store/session.ts` genera
-  `code_verifier`/`state`, canjea el código en
-  `POST {VERIFICASO}/api/oauth/token` y guarda el `access_token` en
-  `localStorage` (`rso_token`). La API recibe `Authorization: Bearer` y valida
-  el token contra `/api/oauth/userinfo` en cada petición. No hay cookies, ni
-  `/auth/*` de servidor, ni tabla de sesiones.
+- **Sesión: OAuth confidencial de VerificASO** (ver `SPEC.md` §4). El
+  navegador va a `GET /auth/login`; el servidor guarda `state` + `code_verifier`
+  (PKCE S256) en la cookie httpOnly `rso_oauth` (10 min), redirige a
+  `/oauth/authorize` y en `GET /auth/callback` canjea el código en
+  `POST {VERIFICASO}/api/oauth/token` usando `OAUTH_CLIENT_ID` y
+  `OAUTH_CLIENT_SECRET` (solo servidor-a-servidor, nunca en el navegador). El
+  callback deja el `access_token` en `localStorage` (`rso_token`). La API recibe
+  `Authorization: Bearer` y valida el token contra `/api/oauth/userinfo` en cada
+  petición. No hay sesión de servidor ni tabla `sessions`; la única cookie es la
+  temporal del baile OAuth.
 - **SSR anónimo**: el servidor no inyecta sesión. `src/lib/ssrSession.ts`
   devuelve siempre `null`; `+html.tsx` solo copia `?app=1` a
   `window.__RSO_APP__`. Al hidratar, `restoreSession()` llama a `/api/me`.
@@ -317,9 +320,10 @@ sin contadores.
 
 - No toques `~/Git/asoesd/aso-portal` ni ningún otro repo: los cambios de VerificASO
   llegan como SQL en `docs/` y los aplica Lucas.
-- No reintroduzcas cookies de sesión, `/auth/*` de servidor, `sessions`,
-  `people`, `SESSION_TTL_DAYS` ni `OAUTH_CLIENT_SECRET`: el cliente es público
-  y el token vive en `localStorage`.
+- No reintroduzcas cookies de sesión, `sessions`, `people` ni
+  `SESSION_TTL_DAYS`: el token vive en `localStorage` y la única cookie es la
+  temporal `rso_oauth` del flujo OAuth. `OAUTH_CLIENT_SECRET` solo existe en el
+  entorno del servidor (nunca en el bundle ni en el repo).
 - No hagas deploys, SSH, Coolify, Docker push, EAS ni builds nativos desde
   esta plantilla. El `dist/` no se commitea.
 - No metas secretos en el chat ni en ficheros commiteados (`.env` está

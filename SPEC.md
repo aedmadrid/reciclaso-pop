@@ -48,9 +48,10 @@ vive en el navegador y, dentro de ASO.app, en su webview. El HTML se renderiza *
 cada petición** (Expo Router `web.output: "server"`, server rendering), no un export estático.
 
 Un solo dominio y un solo contenedor de aplicación: **Fastify** hace de servidor Node y encadena,
-en este orden, la API (`/api/*`), las fotos (`/media/*`) y el handler SSR de Expo Router para el
-resto. Así no hay CORS. **No hay cookies de sesión ni rutas `/auth/*` de servidor**: el OAuth con
-PKCE ocurre en el navegador y cada llamada autenticada lleva `Authorization: Bearer`.
+en este orden, la API (`/api/*`), las fotos (`/media/*`), el OAuth de servidor (`/auth/login` y
+`/auth/callback`) y el handler SSR de Expo Router para el resto. Así no hay CORS. **No hay cookie
+de sesión**: solo la cookie temporal httpOnly `rso_oauth` del baile OAuth (state + verifier, 10
+min); cada llamada autenticada lleva `Authorization: Bearer`.
 
 ```
 Coolify (VPS)  docker compose
@@ -222,10 +223,11 @@ Regalar abre una hoja (`Sheet`) con un campo de búsqueda por `@usuario` y confi
 - `docker-compose.yml` + `Dockerfile` en el repo, pensados para Coolify (un servicio `app`, uno
   `db`, volumen de fotos montado en `/data/photos`).
 - Variables reales: `DATABASE_URL`, `VERIFICASO_URL`, `PUBLIC_ORIGIN`, `PHOTOS_DIR`, `NODE_ENV`,
-  `PORT`, `WEB_DIST=./dist`, `VERIFICASO_SUPABASE_URL`, `VERIFICASO_ANON_KEY`, `APP_VERSION` y
-  `LOG_LEVEL`. En compose, además, `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` /
-  `APP_PORT`. No hay `OAUTH_*` ni `SESSION_TTL_DAYS`: el cliente OAuth es público y no hay sesión
-  de servidor.
+  `PORT`, `WEB_DIST=./dist`, `VERIFICASO_SUPABASE_URL`, `VERIFICASO_ANON_KEY`, `APP_VERSION`,
+  `LOG_LEVEL`, `OAUTH_CLIENT_ID` y `OAUTH_CLIENT_SECRET` (estos dos solo en el servidor; el
+  redirect URI registrado en VerificASO es `<PUBLIC_ORIGIN>/auth/callback`). En compose, además,
+  `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` y `APP_PORT`. No hay `SESSION_TTL_DAYS` ni
+  sesión de servidor.
 - `VERIFICASO_ANON_KEY` es la `anon key` pública del proyecto Supabase de VerificASO (dashboard de
   Supabase → Settings → API). Sin ella, `/api/me` y el regalo responden `503 karma_no_disponible`.
 - Healthcheck `GET /api/health` → `{ ok: true, db: true, version }`.
