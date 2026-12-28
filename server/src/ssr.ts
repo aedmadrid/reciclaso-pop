@@ -132,8 +132,11 @@ async function prepareSsrHeaders(
 
   const pathname = pathnameOf(request);
   const search = request.raw.url?.split("?")[1] ?? "";
-  const appMode = new URLSearchParams(search).get("app") === "1";
+  const query = new URLSearchParams(search);
+  const appMode = query.get("app") === "1";
+  const sheetMode = query.get("sheet") === "1";
   setRawHeader(request, "x-rso-app", appMode ? "1" : "0");
+  setRawHeader(request, "x-rso-sheet", sheetMode ? "1" : "0");
 }
 
 let handlerCache: { dir: string; handler: RequestHandler } | null = null;

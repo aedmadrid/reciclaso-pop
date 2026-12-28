@@ -11,6 +11,7 @@ import {
   type Edge,
 } from "react-native-safe-area-context";
 import { colors } from "../theme/tokens";
+import { isSheetMode } from "../lib/appMode";
 
 export interface ScreenProps extends PropsWithChildren {
   /** Por defecto la pantalla hace scroll. Desactívalo para webviews o mapas. */
@@ -43,6 +44,14 @@ export function Screen({
     contentContainerStyle,
   ];
 
+  if (isSheetMode()) {
+    return (
+      <View style={[styles.sheetContent, padded && styles.padded, contentContainerStyle]}>
+        {children}
+      </View>
+    );
+  }
+
   return (
     <SafeAreaView edges={edges} style={[styles.safe, style]}>
       {scroll ? (
@@ -73,5 +82,9 @@ const styles = StyleSheet.create({
   },
   padded: {
     paddingHorizontal: 16,
+  },
+  sheetContent: {
+    backgroundColor: colors.blanco,
+    flexGrow: 1,
   },
 });

@@ -9,6 +9,7 @@ import { requestHeaders } from "expo-server";
  * respetando `safe-area-inset`.
  */
 let clientCache: boolean | null = null;
+let clientSheetCache: boolean | null = null;
 
 function serverAppMode(): boolean {
   try {
@@ -37,4 +38,27 @@ export function isAppMode(): boolean {
 /** Variante reactiva (el modo no cambia durante la vida de la página). */
 export function useAppMode(): boolean {
   return isAppMode();
+}
+
+function serverSheetMode(): boolean {
+  try {
+    return requestHeaders().get("x-rso-sheet") === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** `?sheet=1`: la página se pinta sin scroll propio (la hoja nativa hace scroll). */
+export function isSheetMode(): boolean {
+  if (typeof window === "undefined") return serverSheetMode();
+  if (clientSheetCache === null) {
+    const global = window as unknown as {
+      __RSO_SHEET__?: string;
+      location?: { search?: string };
+    };
+    clientSheetCache =
+      global.__RSO_SHEET__ === "1" ||
+      new URLSearchParams(global.location?.search ?? "").get("sheet") === "1";
+  }
+  return clientSheetCache;
 }

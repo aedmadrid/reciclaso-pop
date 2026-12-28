@@ -20,15 +20,17 @@ export default function Root({ children }: PropsWithChildren) {
     useServerDocumentContext();
 
   let appMode = "";
+  let sheetMode = "";
 
   try {
     appMode = requestHeaders().get("x-rso-app") ?? "";
+    sheetMode = requestHeaders().get("x-rso-sheet") ?? "";
   } catch {
     // Fuera de una petición (herramientas de build) no hay scope de servidor:
     // se renderiza el documento normal.
   }
 
-  const bootstrap = `window.__RSO_APP__=${JSON.stringify(appMode)};`;
+  const bootstrap = `window.__RSO_APP__=${JSON.stringify(appMode)};window.__RSO_SHEET__=${JSON.stringify(sheetMode)};`;
 
   return (
     <html lang="es" {...htmlAttributes}>
@@ -50,6 +52,14 @@ export default function Root({ children }: PropsWithChildren) {
             __html: `html,body{background:#fdfdfd;color:#040406}body{margin:0}`,
           }}
         />
+        {sheetMode === "1" ? (
+          <style
+            dangerouslySetInnerHTML={{
+              __html:
+                "html,body,#root{height:auto!important;min-height:0!important;overflow:visible!important}",
+            }}
+          />
+        ) : null}
         <script dangerouslySetInnerHTML={{ __html: bootstrap }} />
         {headNodes}
       </head>
